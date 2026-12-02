@@ -193,8 +193,30 @@ export function fieldFromAnswers(answers: RecruitmentAnswer[], key: string): str
   return null;
 }
 
+/** Form timestamps are day-first, for example 01/12/2026 13:22:58 is 1 December. */
 export function parseSubmittedAt(raw: string | null): Date | null {
   if (!raw?.trim()) return null;
-  const parsed = new Date(raw);
+  const text = raw.trim();
+  const match = text.match(
+    /^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*([AaPp][Mm]))?)?$/,
+  );
+  if (match) {
+    const day = Number(match[1]);
+    const month = Number(match[2]);
+    const year = Number(match[3]);
+    let hours = match[4] != null ? Number(match[4]) : 0;
+    const minutes = match[5] != null ? Number(match[5]) : 0;
+    const seconds = match[6] != null ? Number(match[6]) : 0;
+    const ampm = match[7]?.toLowerCase();
+    if (ampm === "pm" && hours < 12) hours += 12;
+    if (ampm === "am" && hours === 12) hours = 0;
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31 && hours <= 23 && minutes <= 59 && seconds <= 59) {
+      const date = new Date(Date.UTC(year, month - 1, day, hours, minutes, seconds));
+      if (date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day) {
+        return date;
+      }
+    }
+  }
+  const parsed = new Date(text);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }

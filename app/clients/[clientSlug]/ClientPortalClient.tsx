@@ -240,7 +240,7 @@ function ProjectCard({
 			) : null}
 			<div className="mt-4 flex flex-wrap items-end justify-between gap-3 pl-1">
 				<LeadBlock name={project.leadName} title={project.leadTitle} />
-				<div className="flex flex-wrap items-center gap-4">
+				<div className="flex flex-col items-end gap-2">
 					<AthleteAssigned assigned={!!project.assignedAthleteName} />
 					<HoursToDate hours={project.hoursToDate} />
 				</div>

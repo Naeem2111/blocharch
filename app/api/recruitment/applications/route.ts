@@ -4,7 +4,7 @@ import type { Prisma, RecruitmentAvailability, RecruitmentExperience, Recruitmen
 import { prisma } from "@/lib/prisma";
 import { requireRecruitmentSession } from "@/lib/recruitment/access";
 import { ACTIVE_RECRUITMENT_STATUSES } from "@/lib/recruitment/constants";
-import { whatsAppHref } from "@/lib/recruitment/parse";
+import { fieldFromAnswers, parseSubmittedAt, whatsAppHref } from "@/lib/recruitment/parse";
 import { recruitmentSyncSummary, syncRecruitmentSheet } from "@/lib/recruitment/sync";
 
 function asAnswers(value: unknown): { question: string; answer: string }[] {
@@ -83,6 +83,13 @@ export async function GET(request: NextRequest) {
   const softwareOptions = Array.from(new Set(softwareRows.flatMap((row) => row.software))).sort((a, b) =>
     a.localeCompare(b),
   );
+  const corrections = fetched.flatMap((row) => {
+    const parsed = parseSubmittedAt(fieldFromAnswers(asAnswers(row.answers), "submittedAt"));
+    if (!parsed || row.submittedAt?.getTime() === parsed.getTime()) return [];
+    row.submittedAt = parsed;
+    return [prisma.recruitmentApplication.update({ where: { id: row.id }, data: { submittedAt: parsed } })];
+  });
+  if (corrections.length > 0) await prisma.$transaction(corrections);
   const ordered =
     status === "all_active" || status === "all"
       ? [...fetched].sort((a, b) => {
