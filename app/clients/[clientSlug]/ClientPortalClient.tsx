@@ -171,6 +171,15 @@ function DateRange({
 	);
 }
 
+function HoursToDate({ hours }: { hours: number }) {
+	return (
+		<div className="shrink-0 text-right">
+			<p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Hours to date</p>
+			<p className="mt-0.5 text-sm font-semibold tabular-nums text-white">{formatPortalHours(hours)}h</p>
+		</div>
+	);
+}
+
 function AthleteAssigned({ assigned }: { assigned: boolean }) {
 	if (assigned) {
 		return (
@@ -229,9 +238,12 @@ function ProjectCard({
 					<ProjectProgressBar percent={project.progressPercent} showLabel={false} live />
 				</div>
 			) : null}
-			<div className="mt-4 flex flex-wrap items-center justify-between gap-3 pl-1">
+			<div className="mt-4 flex flex-wrap items-end justify-between gap-3 pl-1">
 				<LeadBlock name={project.leadName} title={project.leadTitle} />
-				<AthleteAssigned assigned={!!project.assignedAthleteName} />
+				<div className="flex flex-wrap items-center gap-4">
+					<AthleteAssigned assigned={!!project.assignedAthleteName} />
+					<HoursToDate hours={project.hoursToDate} />
+				</div>
 			</div>
 			{project.documents.length > 0 ? (
 				<ul className="mt-4 space-y-2 pl-1">
@@ -366,9 +378,12 @@ function CompletedPreviewCard({ project }: { project: PublicClientPortalProject 
 					<StatusBadge label="Completed" color="#22c55e" />
 				</div>
 			</div>
-			<div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+			<div className="mt-4 flex flex-wrap items-end justify-between gap-3">
 				<LeadBlock name={project.leadName} title={project.leadTitle} />
-				<ComplexityChip label={project.complexityLabel} />
+				<div className="flex flex-wrap items-center gap-4">
+					<ComplexityChip label={project.complexityLabel} />
+					<HoursToDate hours={project.hoursToDate} />
+				</div>
 			</div>
 		</article>
 	);
@@ -1047,6 +1062,10 @@ export function ClientPortalClient({
 													<dt className="text-slate-500">Complexity</dt>
 													<dd><ComplexityChip label={project.complexityLabel} /></dd>
 												</div>
+												<div className="flex items-center justify-between gap-3">
+													<dt className="text-slate-500">Hours to date</dt>
+													<dd className="tabular-nums text-slate-200">{formatPortalHours(project.hoursToDate)}h</dd>
+												</div>
 											</dl>
 										</li>
 									))}
@@ -1060,6 +1079,7 @@ export function ClientPortalClient({
 												<th className="px-4 py-3 font-semibold">Completed date</th>
 												<th className="px-4 py-3 font-semibold">Your lead</th>
 												<th className="px-4 py-3 font-semibold">Complexity</th>
+												<th className="px-4 py-3 font-semibold">Hours to date</th>
 											</tr>
 										</thead>
 										<tbody>
@@ -1077,6 +1097,7 @@ export function ClientPortalClient({
 													<td className="px-4 py-4" style={{ overflow: "visible" }}>
 														<ComplexityChip label={project.complexityLabel} />
 													</td>
+													<td className="px-4 py-4 tabular-nums text-slate-200">{formatPortalHours(project.hoursToDate)}h</td>
 												</tr>
 											))}
 										</tbody>

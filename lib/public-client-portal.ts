@@ -12,6 +12,7 @@ import { ensureOpsProjectDueDates } from "@/lib/project-due-sources";
 import { serializePublicPipelineRow } from "@/lib/ops-pipeline-serialize";
 import { PROJECT_STATUS_LABELS, COMPLEXITY_LABELS, displayProjectStageLabel } from "@/lib/ops-constants";
 import { getClientPortalHours, getClientPortalPhaseAverages, type ClientPortalHours, type ClientPortalPhaseAverage } from "@/lib/client-portal-hours";
+import { hoursLoggedByProjectIds } from "@/lib/ops-project-hours";
 import { listClientMeetingNotes, type ClientMeetingNote } from "@/lib/client-meeting-notes";
 
 export type PublicClientPortalTask = {
@@ -53,6 +54,8 @@ export type PublicClientPortalProject = {
   clientDeliverables: ClientPortalDeliverable[];
   complexity: OpsProjectComplexity;
   complexityLabel: string;
+  /** Hours logged on this project from daily logs, excluding housekeeping. */
+  hoursToDate: number;
   documents: Array<{ id: string; title: string; href: string }>;
 };
 
@@ -149,7 +152,8 @@ function mapProject(
   },
   openTasks: PublicClientPortalTask[],
   laneNumber: number,
-  documents: Array<{ id: string; title: string; href: string }> = []
+  documents: Array<{ id: string; title: string; href: string }> = [],
+  hoursToDate = 0
 ): PublicClientPortalProject {
   const progressPercent = p.progressPercent ?? 0;
   const contact = p.projectLeadContact;
@@ -184,6 +188,7 @@ function mapProject(
     clientDeliverables: parseClientDeliverables(p.clientDeliverables),
     complexity: p.complexity,
     complexityLabel: COMPLEXITY_LABELS[p.complexity],
+    hoursToDate,
     documents,
   };
 }
@@ -293,20 +298,20 @@ export async function getPublicClientPortal(clientSlug: string): Promise<PublicC
     );
   }
 
-  const mapped = await (async () => {
-    const dueById = await ensureOpsProjectDueDates(
-      clientProjects.map((p) => ({ id: p.id, dueDate: p.dueDate }))
+  const [dueById, hoursByProject] = await Promise.all([
+    ensureOpsProjectDueDates(clientProjects.map((p) => ({ id: p.id, dueDate: p.dueDate }))),
+    hoursLoggedByProjectIds(allProjectIds),
+  ]);
+  const mapped = clientProjects.map((p) => {
+    const dueDate = dueById.get(p.id) ?? p.dueDate;
+    return mapProject(
+      { ...p, dueDate },
+      tasksByProjectId.get(p.id) ?? [],
+      deriveClientPortalLaneNumber(p.projectNumber, activeLaneCount),
+      docsByProject.get(p.id) ?? [],
+      hoursByProject.get(p.id) ?? 0
     );
-    return clientProjects.map((p) => {
-      const dueDate = dueById.get(p.id) ?? p.dueDate;
-      return mapProject(
-        { ...p, dueDate },
-        tasksByProjectId.get(p.id) ?? [],
-        deriveClientPortalLaneNumber(p.projectNumber, activeLaneCount),
-        docsByProject.get(p.id) ?? []
-      );
-    });
-  })();
+  });
 
   const completedProjects = mapped.filter(isClientPortalCompletedProject);
   const hours = await getClientPortalHours({
