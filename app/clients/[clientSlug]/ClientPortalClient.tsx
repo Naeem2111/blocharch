@@ -171,10 +171,10 @@ function DateRange({
 	);
 }
 
-function HoursToDate({ hours }: { hours: number }) {
+function HoursToDate({ hours, label = "Hours to date" }: { hours: number; label?: string }) {
 	return (
 		<div className="shrink-0 text-right">
-			<p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Hours to date</p>
+			<p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{label}</p>
 			<p className="mt-0.5 text-sm font-semibold tabular-nums text-white">{formatPortalHours(hours)}h</p>
 		</div>
 	);
@@ -376,14 +376,12 @@ function CompletedPreviewCard({ project }: { project: PublicClientPortalProject 
 				<div className="flex flex-col items-end gap-2">
 					<span className="text-xs tabular-nums text-slate-400">{formatDateOnly(project.completedAt)}</span>
 					<StatusBadge label="Completed" color="#22c55e" />
+					<HoursToDate hours={project.hoursToDate} label="Hours taken" />
 				</div>
 			</div>
 			<div className="mt-4 flex flex-wrap items-end justify-between gap-3">
 				<LeadBlock name={project.leadName} title={project.leadTitle} />
-				<div className="flex flex-wrap items-center gap-4">
-					<ComplexityChip label={project.complexityLabel} />
-					<HoursToDate hours={project.hoursToDate} />
-				</div>
+				<ComplexityChip label={project.complexityLabel} />
 			</div>
 		</article>
 	);
@@ -1063,7 +1061,7 @@ export function ClientPortalClient({
 													<dd><ComplexityChip label={project.complexityLabel} /></dd>
 												</div>
 												<div className="flex items-center justify-between gap-3">
-													<dt className="text-slate-500">Hours to date</dt>
+													<dt className="text-slate-500">Hours taken</dt>
 													<dd className="tabular-nums text-slate-200">{formatPortalHours(project.hoursToDate)}h</dd>
 												</div>
 											</dl>
@@ -1079,7 +1077,7 @@ export function ClientPortalClient({
 												<th className="px-4 py-3 font-semibold">Completed date</th>
 												<th className="px-4 py-3 font-semibold">Your lead</th>
 												<th className="px-4 py-3 font-semibold">Complexity</th>
-												<th className="px-4 py-3 font-semibold">Hours to date</th>
+												<th className="px-4 py-3 font-semibold">Hours taken</th>
 											</tr>
 										</thead>
 										<tbody>

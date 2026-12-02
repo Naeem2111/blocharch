@@ -5,7 +5,7 @@ import { ClientAvatar } from "@/components/ops/ClientAvatar";
 import { AvatarUploadField } from "@/components/ops/AvatarUploadField";
 import type { AvatarTextTone } from "@/lib/avatar-text-tone";
 import { asAvatarTextTone, DEFAULT_AVATAR_TEXT_TONE } from "@/lib/avatar-text-tone";
-import { DEFAULT_AVATAR_BG } from "@/lib/hex-color";
+import { DEFAULT_ATHLETE_AVATAR_BG, DEFAULT_AVATAR_BG } from "@/lib/hex-color";
 import { RECRUIT_DRAFT_KEY, type RecruitDraft } from "@/lib/recruitment-draft";
 
 type AthleteRow = {
@@ -40,7 +40,7 @@ export function OpsAthletesClient() {
     phone: "",
     blocharchStartDate: new Date().toISOString().slice(0, 10),
     profilePhotoUrl: "",
-    profilePhotoBgColor: DEFAULT_AVATAR_BG,
+    profilePhotoBgColor: DEFAULT_ATHLETE_AVATAR_BG,
     profilePhotoTextTone: DEFAULT_AVATAR_TEXT_TONE as AvatarTextTone,
   });
   const [editForm, setEditForm] = useState({
@@ -70,7 +70,7 @@ export function OpsAthletesClient() {
     phone: "",
     blocharchStartDate: new Date().toISOString().slice(0, 10),
     profilePhotoUrl: "",
-    profilePhotoBgColor: DEFAULT_AVATAR_BG,
+    profilePhotoBgColor: DEFAULT_ATHLETE_AVATAR_BG,
     profilePhotoTextTone: DEFAULT_AVATAR_TEXT_TONE as AvatarTextTone,
   });
 

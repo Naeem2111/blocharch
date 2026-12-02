@@ -7,7 +7,7 @@ import { requireOpsSession } from "@/lib/ops-access";
 import { listReportingAthletes } from "@/lib/reporting-athletes";
 import { parseDateOnly } from "@/lib/ops-hours";
 import { parseImageUrlField } from "@/lib/image-url";
-import { parseHexColor } from "@/lib/hex-color";
+import { DEFAULT_ATHLETE_AVATAR_BG, parseHexColor } from "@/lib/hex-color";
 import { parseAvatarTextTone } from "@/lib/avatar-text-tone";
 import { ensureAthleteSystemBoards } from "@/lib/planner-system-boards";
 
@@ -136,7 +136,7 @@ export async function POST(request: NextRequest) {
           monthlyHourCap: body.monthlyHourCap ?? 160,
           overtimeRateZar: body.overtimeRateZar ?? 200,
           ...(profilePhotoUrl !== undefined ? { profilePhotoUrl } : {}),
-          ...(profilePhotoBgColor !== undefined ? { profilePhotoBgColor } : {}),
+          profilePhotoBgColor: profilePhotoBgColor || DEFAULT_ATHLETE_AVATAR_BG,
           ...(profilePhotoTextTone !== undefined ? { profilePhotoTextTone } : {}),
         },
       });

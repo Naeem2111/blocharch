@@ -13,3 +13,6 @@ export function parseHexColor(raw: unknown): string | null {
 }
 
 export const DEFAULT_AVATAR_BG = "#334155";
+
+/** Background for a new athlete profile picture. */
+export const DEFAULT_ATHLETE_AVATAR_BG = "#0000ff";

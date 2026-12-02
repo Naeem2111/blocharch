@@ -313,6 +313,18 @@ export function TalentPoolClient() {
         >
           Bench
         </button>
+        <button
+          type="button"
+          onClick={() =>
+            replaceParams((params) => {
+              params.set("status", "archived");
+              params.set("page", "1");
+            })
+          }
+          className={`pb-2 text-sm ${archivedView ? "border-b-2 border-slate-400 text-white" : "text-slate-400"}`}
+        >
+          Archived
+        </button>
       </div>
 
       {sync?.lastError ? <p className="text-sm text-red-300">{sync.lastError}</p> : null}

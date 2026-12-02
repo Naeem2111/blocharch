@@ -2,6 +2,7 @@ import type { OpsAthlete } from "@prisma/client";
 import type { SessionUser } from "@/lib/auth";
 import { isStaffAdmin } from "@/lib/admin-only-accounts";
 import { prisma } from "@/lib/prisma";
+import { DEFAULT_ATHLETE_AVATAR_BG } from "@/lib/hex-color";
 import { ensureAthleteSystemBoards } from "@/lib/planner-system-boards";
 
 function titleCaseUsername(username: string): string {
@@ -41,6 +42,7 @@ export async function ensureLinkedAthleteProfile(user: SessionUser): Promise<Ops
         athleteCode,
         blocharchStartDate: new Date(),
         status: "active",
+        profilePhotoBgColor: DEFAULT_ATHLETE_AVATAR_BG,
       },
     });
     await ensureAthleteSystemBoards(created.id, user.id, tx);
