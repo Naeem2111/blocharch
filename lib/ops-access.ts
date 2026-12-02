@@ -133,8 +133,12 @@ export async function athleteMonthlySummary(athlete: OpsAthlete, reference = new
   };
 }
 
-/** Sum estimated production-support earnings for every month since the athlete started. */
-export async function athleteProductionSupportLifetimeEarnings(athlete: OpsAthlete) {
+/**
+ * Production-support pay for finished months the athlete actually logged hours in.
+ * A month with no submissions does not pay the base salary, and the open month
+ * stays on the "this month" estimate instead of being added here as well.
+ */
+export async function athleteProductionSupportLifetimeEarnings(athlete: OpsAthlete, reference = new Date()) {
   const submissions = await prisma.opsDailySubmission.findMany({
     where: { athleteId: athlete.id },
     select: { submissionDate: true, totalHours: true },
@@ -148,17 +152,19 @@ export async function athleteProductionSupportLifetimeEarnings(athlete: OpsAthle
 
   let total = 0;
   let cursor = monthStartUtc(athlete.blocharchStartDate);
-  const end = monthStartUtc(new Date());
+  const currentMonth = monthStartUtc(reference);
 
-  while (cursor <= end) {
+  while (cursor < currentMonth) {
     const key = `${cursor.getUTCFullYear()}-${cursor.getUTCMonth()}`;
     const monthHours = hoursByMonth.get(key) ?? 0;
-    total += computeMonthlyHoursSummary({
-      monthHours,
-      monthlyHourCap: athlete.monthlyHourCap,
-      baseMonthlyPayZar: Number(athlete.baseMonthlyPayZar),
-      overtimeRateZar: Number(athlete.overtimeRateZar),
-    }).totalEarningsZar;
+    if (monthHours > 0) {
+      total += computeMonthlyHoursSummary({
+        monthHours,
+        monthlyHourCap: athlete.monthlyHourCap,
+        baseMonthlyPayZar: Number(athlete.baseMonthlyPayZar),
+        overtimeRateZar: Number(athlete.overtimeRateZar),
+      }).totalEarningsZar;
+    }
     cursor = new Date(Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth() + 1, 1));
   }
 

@@ -6,6 +6,7 @@ import { AvatarUploadField } from "@/components/ops/AvatarUploadField";
 import type { AvatarTextTone } from "@/lib/avatar-text-tone";
 import { asAvatarTextTone, DEFAULT_AVATAR_TEXT_TONE } from "@/lib/avatar-text-tone";
 import { DEFAULT_ATHLETE_AVATAR_BG, DEFAULT_AVATAR_BG } from "@/lib/hex-color";
+import { athleteQuickLinkSlots, type AthleteQuickLink } from "@/lib/athlete-quick-links";
 import { RECRUIT_DRAFT_KEY, type RecruitDraft } from "@/lib/recruitment-draft";
 
 type AthleteRow = {
@@ -23,6 +24,7 @@ type AthleteRow = {
   monthlyHourCap: number;
   overtimeRateZar: number;
   blocharchStartDate: string;
+  quickLinks: AthleteQuickLink[];
   projectCount: number;
 };
 
@@ -56,6 +58,7 @@ export function OpsAthletesClient() {
     profilePhotoUrl: "",
     profilePhotoBgColor: DEFAULT_AVATAR_BG,
     profilePhotoTextTone: DEFAULT_AVATAR_TEXT_TONE as AvatarTextTone,
+    quickLinks: athleteQuickLinkSlots(null),
   });
   const [error, setError] = useState("");
   const [msg, setMsg] = useState("");
@@ -146,6 +149,7 @@ export function OpsAthletesClient() {
       profilePhotoBgColor: a.profilePhotoBgColor ?? DEFAULT_AVATAR_BG,
       profilePhotoTextTone: (asAvatarTextTone(a.profilePhotoTextTone) ??
         DEFAULT_AVATAR_TEXT_TONE) as AvatarTextTone,
+      quickLinks: athleteQuickLinkSlots(a.quickLinks),
     });
     setError("");
     setMsg("");
@@ -165,6 +169,10 @@ export function OpsAthletesClient() {
       profilePhotoUrl: editForm.profilePhotoUrl.trim() || null,
       profilePhotoBgColor: editForm.profilePhotoBgColor || null,
       profilePhotoTextTone: editForm.profilePhotoTextTone,
+      quickLinks: editForm.quickLinks.map((link) => ({
+        label: link.label.trim(),
+        url: link.url.trim(),
+      })),
     };
     if (editForm.password.trim()) body.password = editForm.password.trim();
 
@@ -265,6 +273,48 @@ export function OpsAthletesClient() {
                 <label className="text-xs text-slate-400">Hour cap<input type="number" value={editForm.monthlyHourCap} onChange={(e) => setEditForm((f) => ({ ...f, monthlyHourCap: e.target.value }))} className="mt-1 block w-full rounded-md border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-sm text-white" /></label>
                 <label className="text-xs text-slate-400">Overtime rate (ZAR)<input type="number" value={editForm.overtimeRateZar} onChange={(e) => setEditForm((f) => ({ ...f, overtimeRateZar: e.target.value }))} className="mt-1 block w-full rounded-md border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-sm text-white" /></label>
                 <label className="text-xs text-slate-400">New password (optional)<input type="password" value={editForm.password} onChange={(e) => setEditForm((f) => ({ ...f, password: e.target.value }))} className="mt-1 block w-full rounded-md border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-sm text-white" /></label>
+                <div className="md:col-span-2">
+                  <p className="text-xs font-medium text-slate-300">Dashboard quick links</p>
+                  <p className="mt-1 text-[11px] text-slate-500">Two links for this athlete. Leave a URL blank to hide that link.</p>
+                  <div className="mt-2 grid gap-3 md:grid-cols-2">
+                    {editForm.quickLinks.map((link, index) => (
+                      <div key={index} className="grid gap-2">
+                        <label className="text-xs text-slate-400">
+                          Link {index + 1} name
+                          <input
+                            value={link.label}
+                            onChange={(e) =>
+                              setEditForm((current) => ({
+                                ...current,
+                                quickLinks: current.quickLinks.map((item, itemIndex) =>
+                                  itemIndex === index ? { ...item, label: e.target.value } : item,
+                                ),
+                              }))
+                            }
+                            className="mt-1 block w-full rounded-md border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-sm text-white"
+                          />
+                        </label>
+                        <label className="text-xs text-slate-400">
+                          Link {index + 1} URL
+                          <input
+                            type="url"
+                            placeholder="https://"
+                            value={link.url}
+                            onChange={(e) =>
+                              setEditForm((current) => ({
+                                ...current,
+                                quickLinks: current.quickLinks.map((item, itemIndex) =>
+                                  itemIndex === index ? { ...item, url: e.target.value } : item,
+                                ),
+                              }))
+                            }
+                            className="mt-1 block w-full rounded-md border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-sm text-white"
+                          />
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
                 <div className="flex gap-2 md:col-span-2">
                   <button type="button" onClick={() => void saveEdit(a.id)} className="btn-brand-primary rounded-lg px-3 py-1.5 text-xs font-semibold">Save</button>
                   <button type="button" onClick={() => setEditingId(null)} className="text-xs text-slate-500">Cancel</button>

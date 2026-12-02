@@ -7,6 +7,7 @@ import { parseDateOnly } from "@/lib/ops-hours";
 import { parseImageUrlField } from "@/lib/image-url";
 import { parseHexColor } from "@/lib/hex-color";
 import { parseAvatarTextTone } from "@/lib/avatar-text-tone";
+import { athleteQuickLinkSlots, normalizeAthleteQuickLinks } from "@/lib/athlete-quick-links";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -79,6 +80,12 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       athleteData.profilePhotoTextTone = parsed;
     }
 
+    if (body.quickLinks !== undefined) {
+      const parsed = normalizeAthleteQuickLinks(body.quickLinks);
+      if ("error" in parsed) return NextResponse.json({ error: parsed.error }, { status: 400 });
+      athleteData.quickLinks = parsed.links;
+    }
+
     const userData: { disabled?: boolean; passwordHash?: string } = {};
     if (body.disabled != null) userData.disabled = Boolean(body.disabled);
     if (body.password != null) {
@@ -119,6 +126,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         profilePhotoUrl: athlete.profilePhotoUrl,
         profilePhotoBgColor: athlete.profilePhotoBgColor,
         profilePhotoTextTone: athlete.profilePhotoTextTone,
+        quickLinks: athleteQuickLinkSlots(athlete.quickLinks),
         projectCount: athlete._count.projects,
       },
     });

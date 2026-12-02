@@ -11,6 +11,7 @@ const reportingAthleteSelect = {
   profilePhotoUrl: true,
   profilePhotoBgColor: true,
   profilePhotoTextTone: true,
+  quickLinks: true,
   monthlyHourCap: true,
   baseMonthlyPayZar: true,
   overtimeRateZar: true,

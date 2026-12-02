@@ -10,6 +10,7 @@ import { parseImageUrlField } from "@/lib/image-url";
 import { DEFAULT_ATHLETE_AVATAR_BG, parseHexColor } from "@/lib/hex-color";
 import { parseAvatarTextTone } from "@/lib/avatar-text-tone";
 import { ensureAthleteSystemBoards } from "@/lib/planner-system-boards";
+import { athleteQuickLinkSlots } from "@/lib/athlete-quick-links";
 
 export async function GET(request: NextRequest) {
   const gate = await requireOpsSession(request);
@@ -43,6 +44,7 @@ export async function GET(request: NextRequest) {
       profilePhotoUrl: a.profilePhotoUrl,
       profilePhotoBgColor: a.profilePhotoBgColor,
       profilePhotoTextTone: a.profilePhotoTextTone,
+      quickLinks: athleteQuickLinkSlots(a.quickLinks),
       projectCount: countById.get(a.id)?.projects ?? 0,
       submissionCount: countById.get(a.id)?.submissions ?? 0,
     })),

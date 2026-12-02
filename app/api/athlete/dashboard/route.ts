@@ -10,8 +10,27 @@ import {
   buildMonthlyCapAlert,
   type OpsAlertSeverity,
 } from "@/lib/ops-alerts";
+import { COMPLEXITY_LABELS, PROJECT_STATUS_LABELS } from "@/lib/ops-constants";
 import { dateOnlyUtc } from "@/lib/ops-hours";
+import { projectStageDisplayLabel } from "@/lib/project-display";
+import { parseAthleteQuickLinks } from "@/lib/athlete-quick-links";
 import { athletePrivateWorkEarnings } from "@/lib/private-athlete-earnings";
+
+const WALL_OFFSET_MS = 2 * 60 * 60 * 1000;
+
+function wallDay(date: Date): string {
+  return new Date(date.getTime() + WALL_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+function submissionGap(recorded: Date, createdAt: Date, markedBacklogged: boolean): number {
+  const recordedDay = recorded.toISOString().slice(0, 10);
+  const submittedDay = wallDay(createdAt);
+  const gap = Math.round(
+    (Date.parse(`${submittedDay}T00:00:00Z`) - Date.parse(`${recordedDay}T00:00:00Z`)) / 86400000,
+  );
+  if (gap > 0) return gap;
+  return markedBacklogged ? 1 : 0;
+}
 
 export async function GET(request: NextRequest) {
   const gate = await requireAthletePortalSession(request);
@@ -123,10 +142,59 @@ export async function GET(request: NextRequest) {
     Number(totalMinutesAgg._sum?.deadlineBeatenMinutes ?? 0) ||
     Number(totalMinutesAgg._sum?.deadlineBeatenDays ?? 0) * 1440;
 
+  const openProjects = await prisma.opsProject.findMany({
+    where: {
+      ...athleteProjectsWhere,
+      currentStatus: { notIn: ["completed", "handed_over"] },
+    },
+    select: {
+      id: true,
+      name: true,
+      projectNumber: true,
+      address: true,
+      complexity: true,
+      currentStage: true,
+      currentStatus: true,
+      dueDate: true,
+      athleteDueDate: true,
+      customStage: { select: { label: true } },
+      client: {
+        select: { name: true, logoUrl: true, logoBgColor: true, logoTextTone: true },
+      },
+    },
+  });
+  const dueInstant = (project: (typeof openProjects)[number]) => project.athleteDueDate ?? project.dueDate;
+  const rankedPacks = [...openProjects].sort((a, b) => {
+    const aDue = dueInstant(a)?.getTime() ?? Number.POSITIVE_INFINITY;
+    const bDue = dueInstant(b)?.getTime() ?? Number.POSITIVE_INFINITY;
+    return aDue - bDue;
+  });
+  const now = Date.now();
+  const pack =
+    rankedPacks.find((project) => {
+      const due = dueInstant(project)?.getTime();
+      return due != null && due >= now;
+    }) ??
+    rankedPacks[0] ??
+    null;
+
+  const logRows = await prisma.opsDailySubmission.findMany({
+    where: { athleteId: athlete.id },
+    select: { submissionDate: true, createdAt: true, isBackloggedSession: true },
+  });
+  let sameDayLogs = 0;
+  let backloggedLogs = 0;
+  for (const row of logRows) {
+    if (submissionGap(row.submissionDate, row.createdAt, row.isBackloggedSession) > 0) backloggedLogs += 1;
+    else sameDayLogs += 1;
+  }
+  const submittedLogs = logRows.length;
+
   const beatenDeadlines = {
     count: beatenCount,
     totalDaysBeaten: Math.floor(totalMinutesBeaten / 1440),
     totalMinutesBeaten,
+    hoursAhead: Math.round((totalMinutesBeaten / 60) * 10) / 10,
     recent: beatenDeadlineProjects.map((p) => ({
       id: p.id,
       name: p.name,
@@ -153,7 +221,35 @@ export async function GET(request: NextRequest) {
       blocharchStartDate: athlete.blocharchStartDate.toISOString().slice(0, 10),
       status: athlete.status,
       monthlyHourCap: athlete.monthlyHourCap,
+      baseMonthlyPayZar: Number(athlete.baseMonthlyPayZar),
+      overtimeRateZar: Number(athlete.overtimeRateZar),
     },
+    quickLinks: parseAthleteQuickLinks(athlete.quickLinks),
+    activePack: pack
+      ? {
+          id: pack.id,
+          name: pack.name,
+          projectNumber: pack.projectNumber,
+          address: pack.address,
+          stageLabel: projectStageDisplayLabel(pack.currentStage, pack.customStage?.label),
+          status: pack.currentStatus,
+          statusLabel: PROJECT_STATUS_LABELS[pack.currentStatus],
+          complexity: pack.complexity,
+          complexityLabel: COMPLEXITY_LABELS[pack.complexity],
+          dueAt: (pack.athleteDueDate ?? pack.dueDate)?.toISOString() ?? null,
+          clientName: pack.client.name,
+          clientLogoUrl: pack.client.logoUrl,
+          clientLogoBgColor: pack.client.logoBgColor,
+          clientLogoTextTone: pack.client.logoTextTone,
+        }
+      : null,
+    logPerformance: {
+      submitted: submittedLogs,
+      sameDay: sameDayLogs,
+      backlogged: backloggedLogs,
+      compliance: submittedLogs > 0 ? Math.round((sameDayLogs / submittedLogs) * 100) : null,
+    },
+    todaySubmitted: Boolean(todaySubmission),
     summary,
     earnings,
     privateWork,
