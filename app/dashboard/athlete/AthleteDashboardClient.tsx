@@ -120,16 +120,35 @@ function statusClass(status: string) {
 }
 
 function ComplianceRing({ percent }: { percent: number | null }) {
-  const value = percent ?? 0;
+  const value = Math.max(0, Math.min(100, percent ?? 0));
+  const size = 92;
+  const stroke = 7;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const dash = (value / 100) * circumference;
   return (
     <div
-      className="relative grid h-24 w-24 shrink-0 place-items-center rounded-full"
-      style={{ background: `conic-gradient(#22c55e ${value * 3.6}deg, rgba(148,163,184,0.22) 0deg)` }}
+      className="relative h-24 w-24 shrink-0"
       aria-label={percent == null ? "No daily logs yet" : `${percent}% compliance`}
     >
-      <div className="grid h-[4.6rem] w-[4.6rem] place-items-center rounded-full bg-[var(--bg-main)] text-center">
-        <p className="text-lg font-semibold leading-none text-white">{percent == null ? "—" : `${percent}%`}</p>
-        <p className="mt-1 text-[10px] text-slate-400">Compliance</p>
+      <svg viewBox={`0 0 ${size} ${size}`} className="h-full w-full -rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="rgba(148,163,184,0.22)" strokeWidth={stroke} />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke="#22c55e"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={`${dash} ${circumference}`}
+        />
+      </svg>
+      <div className="absolute inset-[10px] grid place-items-center text-center">
+        <div>
+          <p className="text-lg font-semibold leading-none text-white">{percent == null ? "—" : `${percent}%`}</p>
+          <p className="mt-1 text-[11px] leading-none text-slate-400">Compliance</p>
+        </div>
       </div>
     </div>
   );
@@ -137,7 +156,7 @@ function ComplianceRing({ percent }: { percent: number | null }) {
 
 function Stat({ label, value, tone = "text-white" }: { label: string; value: string; tone?: string }) {
   return (
-    <div className="rounded-xl bg-white/[0.03] px-3 py-3 ring-1 ring-white/[0.06]">
+    <div className="rounded-xl bg-white/[0.03] px-3 py-2.5 ring-1 ring-white/[0.06]">
       <p className="text-[11px] text-slate-400">{label}</p>
       <p className={`mt-1 text-2xl font-semibold tabular-nums ${tone}`}>{value}</p>
     </div>
@@ -169,8 +188,8 @@ export function AthleteDashboardClient() {
     : "";
 
   return (
-    <div className="space-y-4">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+    <div className="space-y-3">
+      <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-semibold tracking-tight text-white">My dashboard</h1>
@@ -178,7 +197,7 @@ export function AthleteDashboardClient() {
               Athlete
             </span>
           </div>
-          <p className="mt-2 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-slate-400">
             Your hours, earnings, active projects, and daily work — all in one place.
           </p>
         </div>
@@ -214,36 +233,38 @@ export function AthleteDashboardClient() {
         </ul>
       ) : null}
 
-      <div className="grid grid-cols-1 items-stretch gap-3 xl:grid-cols-[minmax(0,1.45fr)_minmax(15rem,0.85fr)_minmax(18rem,20rem)]">
-        <section className="card-tool flex h-full flex-col rounded-xl p-4">
+      <div className="grid grid-cols-1 items-start gap-2 xl:grid-cols-[minmax(0,1.55fr)_minmax(13.5rem,0.7fr)_15.5rem]">
+        <section className="card-tool flex h-full flex-col rounded-xl p-3">
           <h2 className="text-sm font-semibold text-white">My active pack</h2>
           {activePack ? (
-            <div className="mt-3 flex flex-1 flex-col">
-              <div className="flex items-start gap-3">
-                <ClientAvatar
-                  name={activePack.clientName}
-                  logoUrl={activePack.clientLogoUrl}
-                  backgroundColor={activePack.clientLogoBgColor}
-                  textTone={asAvatarTextTone(activePack.clientLogoTextTone)}
-                  size={48}
-                />
-                <div className="min-w-0">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{activePack.clientName}</p>
-                  <p className="mt-0.5 text-lg font-semibold text-white">{packTitle}</p>
-                  <p className="text-sm text-slate-400">{activePack.stageLabel}</p>
+            <div className="mt-2.5 flex flex-1 flex-col">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="flex min-w-0 items-start gap-3">
+                  <ClientAvatar
+                    name={activePack.clientName}
+                    logoUrl={activePack.clientLogoUrl}
+                    backgroundColor={activePack.clientLogoBgColor}
+                    textTone={asAvatarTextTone(activePack.clientLogoTextTone)}
+                    size={44}
+                  />
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{activePack.clientName}</p>
+                    <p className="mt-0.5 text-base font-semibold leading-snug text-white">{packTitle}</p>
+                    <p className="text-sm text-slate-400">{activePack.stageLabel}</p>
+                  </div>
+                </div>
+                <div className="grid shrink-0 gap-2 sm:text-right">
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Deadline</p>
+                    <p className="mt-0.5 text-sm font-medium text-white">{formatDeadline(activePack.dueAt)}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Next handover</p>
+                    <p className="mt-0.5 text-sm font-medium text-white">{activePack.name}</p>
+                  </div>
                 </div>
               </div>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Deadline</p>
-                  <p className="mt-1 text-sm font-medium text-white">{formatDeadline(activePack.dueAt)}</p>
-                </div>
-                <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Next handover</p>
-                  <p className="mt-1 text-sm font-medium text-white">{activePack.name}</p>
-                </div>
-              </div>
-              <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <ComplexityBadge value={activePack.complexity} label={activePack.complexityLabel} />
                   <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${statusClass(activePack.status)}`}>
@@ -268,9 +289,9 @@ export function AthleteDashboardClient() {
           )}
         </section>
 
-        <section className="card-tool flex h-full flex-col rounded-xl p-4">
+        <section className="card-tool flex h-full flex-col rounded-xl p-3">
           <h2 className="text-sm font-semibold text-white">Daily log</h2>
-          <div className="mt-3 grid grid-cols-2 gap-3">
+          <div className="mt-2.5 grid grid-cols-2 gap-2">
             <div>
               <p className="text-[11px] text-slate-500">Today&apos;s log</p>
               <p className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${data.todaySubmitted ? "bg-emerald-500/15 text-emerald-300" : "bg-white/[0.06] text-slate-300"}`}>
@@ -284,22 +305,22 @@ export function AthleteDashboardClient() {
           </div>
           <Link
             href="/dashboard/athlete/submissions"
-            className="mt-auto block rounded-xl bg-brand-400 px-4 py-2.5 text-center text-sm font-semibold text-slate-950 hover:bg-brand-300"
+            className="mt-3 block rounded-xl bg-brand-400 px-4 py-2 text-center text-sm font-semibold text-slate-950 hover:bg-brand-300"
           >
             Submit daily log
           </Link>
-          <Link href="/dashboard/athlete/submissions" className="mt-3 block text-center text-sm text-slate-400 hover:text-white">
+          <Link href="/dashboard/athlete/submissions" className="mt-2 block text-center text-sm text-slate-400 hover:text-white">
             Add backlogged log
           </Link>
         </section>
 
-        <ClientPortalTimeZones />
+        <ClientPortalTimeZones dense />
       </div>
 
       <section>
         <h2 className="text-sm font-semibold text-white">Hours & earnings</h2>
-        <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5">
-          <article className="card-tool rounded-xl p-4">
+        <div className="mt-1.5 grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-5">
+          <article className="card-tool rounded-xl p-3">
             <p className="text-sm font-semibold text-white">Monthly capacity</p>
             <p className="mt-3 text-2xl font-semibold tabular-nums text-white">
               {formatHours(summary.monthHours)}
@@ -315,7 +336,7 @@ export function AthleteDashboardClient() {
             <p className="mt-2 text-xs text-slate-500">Overtime {formatHours(summary.monthOvertimeHours)}h</p>
           </article>
 
-          <article className="card-tool rounded-xl p-4">
+          <article className="card-tool rounded-xl p-3">
             <div className="flex items-start justify-between gap-2">
               <p className="text-sm font-semibold text-white">Production support</p>
               <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Est. this month</p>
@@ -339,7 +360,7 @@ export function AthleteDashboardClient() {
             <p className="mt-3 text-[11px] text-slate-500">Overtime starts above {profile.monthlyHourCap}h</p>
           </article>
 
-          <article className="card-tool rounded-xl p-4">
+          <article className="card-tool rounded-xl p-3">
             <div className="flex items-start justify-between gap-2">
               <p className="text-sm font-semibold text-white">Private work</p>
               <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Est. this month</p>
@@ -350,41 +371,41 @@ export function AthleteDashboardClient() {
             </Link>
           </article>
 
-          <article className="card-tool rounded-xl p-4">
+          <article className="card-tool rounded-xl p-3">
             <p className="text-sm font-semibold text-white">All-time earnings</p>
             <p className="mt-4 text-2xl font-semibold tabular-nums text-white">{zar(earnings.combinedLifetimeZar)}</p>
           </article>
 
-          <article className="card-tool rounded-xl p-4">
+          <article className="card-tool rounded-xl p-3">
             <p className="text-sm font-semibold text-white">All-time hours</p>
             <p className="mt-4 text-2xl font-semibold tabular-nums text-white">{formatHours(summary.lifetimeHours)}h</p>
           </article>
         </div>
       </section>
 
-      <div className="grid grid-cols-1 items-stretch gap-3 xl:grid-cols-[minmax(0,1.45fr)_minmax(16rem,0.8fr)_minmax(18rem,20rem)]">
-        <section className="card-tool rounded-xl p-4">
+      <div className="grid grid-cols-1 items-start gap-2 xl:grid-cols-[minmax(0,1.7fr)_minmax(12.5rem,0.7fr)_minmax(12.5rem,0.7fr)]">
+        <section className="card-tool rounded-xl p-3">
           <h2 className="text-sm font-semibold text-white">My production performance</h2>
-          <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-            <div className="grid grid-cols-2 gap-3">
+          <div className="mt-3 grid gap-2 lg:grid-cols-[13.5rem_minmax(0,1fr)]">
+            <div className="grid grid-cols-2 gap-2">
               <Stat label="Active projects" value={String(data.activeProjects)} />
               <Stat label="Completed projects" value={String(data.completedProjects)} tone="text-emerald-300" />
               <Stat label="Deadlines beaten" value={String(data.beatenDeadlines.count)} />
               <Stat label="Hours ahead" value={`${formatHours(data.beatenDeadlines.hoursAhead)}h`} />
             </div>
-            <div className="rounded-xl bg-white/[0.03] p-4 ring-1 ring-white/[0.06]">
+            <div className="min-w-0 rounded-xl bg-white/[0.03] p-3 ring-1 ring-white/[0.06]">
               <p className="text-sm font-semibold text-white">Daily log performance</p>
-              <div className="mt-3 flex items-center justify-between gap-4">
-                <dl className="space-y-2 text-sm text-slate-300">
-                  <div className="flex gap-6">
+              <div className="mt-3 flex items-center gap-3">
+                <dl className="min-w-0 flex-1 space-y-2 text-sm text-slate-300">
+                  <div className="flex items-baseline justify-between gap-3">
                     <dt>Submitted logs</dt>
                     <dd className="tabular-nums text-white">{data.logPerformance.submitted}</dd>
                   </div>
-                  <div className="flex gap-6">
+                  <div className="flex items-baseline justify-between gap-3">
                     <dt>Same day</dt>
                     <dd className="tabular-nums text-white">{data.logPerformance.sameDay}</dd>
                   </div>
-                  <div className="flex gap-6">
+                  <div className="flex items-baseline justify-between gap-3">
                     <dt>Backlogged</dt>
                     <dd className="tabular-nums text-white">{data.logPerformance.backlogged}</dd>
                   </div>
@@ -395,7 +416,7 @@ export function AthleteDashboardClient() {
           </div>
         </section>
 
-        <section className="card-tool rounded-xl p-4">
+        <section className="card-tool rounded-xl p-3">
           <h2 className="text-sm font-semibold text-white">Recent submissions</h2>
           {data.recentSubmissions.length === 0 ? (
             <p className="mt-4 text-sm text-slate-500">No submissions yet.</p>
@@ -419,7 +440,7 @@ export function AthleteDashboardClient() {
           )}
         </section>
 
-        <section className="card-tool rounded-xl p-4">
+        <section className="card-tool rounded-xl p-3">
           <h2 className="text-sm font-semibold text-white">Quick links</h2>
           <p className="mt-1 text-xs text-slate-500">Access important project resources.</p>
           {data.quickLinks.length === 0 ? (

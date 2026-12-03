@@ -3,17 +3,19 @@
 import { useEffect, useState } from "react";
 import { readPortalClocks, type PortalClockReadout } from "@/lib/client-portal-clocks";
 
-function FlagFrame({ children }: { children: React.ReactNode }) {
+function FlagFrame({ children, className = "h-11 w-11" }: { children: React.ReactNode; className?: string }) {
   return (
-    <span className="inline-flex h-11 w-11 shrink-0 overflow-hidden rounded-full border border-white/[0.14] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.25)]">
+    <span
+      className={`inline-flex shrink-0 overflow-hidden rounded-full border border-white/[0.14] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.25)] ${className}`}
+    >
       {children}
     </span>
   );
 }
 
-function SouthAfricaFlag() {
+function SouthAfricaFlag({ className }: { className?: string }) {
   return (
-    <FlagFrame>
+    <FlagFrame className={className}>
       <svg viewBox="0 0 512 512" className="h-full w-full" aria-hidden>
         <defs>
           <clipPath id="portal-za-flag">
@@ -35,9 +37,9 @@ function SouthAfricaFlag() {
   );
 }
 
-function UnitedKingdomFlag() {
+function UnitedKingdomFlag({ className }: { className?: string }) {
   return (
-    <FlagFrame>
+    <FlagFrame className={className}>
       <svg viewBox="0 0 512 512" className="h-full w-full" aria-hidden>
         <path fill="#012169" d="M0 0h512v512H0z" />
         <path fill="#FFF" d="M512 0v64L322 256l190 187v69h-67L254 324 68 512H0v-68l186-187L0 74V0h62l192 188L440 0z" />
@@ -54,12 +56,27 @@ function ZoneRow({
   place,
   time,
   detail,
+  dense = false,
 }: {
   flag: React.ReactNode;
   place: string;
   time: string;
   detail: string;
+  dense?: boolean;
 }) {
+  if (dense) {
+    return (
+      <div className="flex items-center gap-2.5">
+        {flag}
+        <div className="min-w-0 flex-1">
+          <p className="text-sm leading-tight text-slate-200">{place}</p>
+          <p className="mt-0.5 text-[11px] leading-tight text-slate-500">{detail}</p>
+        </div>
+        <p className="text-xl font-semibold leading-none tabular-nums text-white">{time}</p>
+      </div>
+    );
+  }
+
   return (
     <div className="client-portal-zone-row flex items-center gap-3 rounded-xl border border-white/[0.08] bg-black/20 px-3 py-2.5">
       {flag}
@@ -72,7 +89,7 @@ function ZoneRow({
   );
 }
 
-export function ClientPortalTimeZones() {
+export function ClientPortalTimeZones({ dense = false }: { dense?: boolean }) {
   const [clocks, setClocks] = useState<PortalClockReadout | null>(null);
 
   useEffect(() => {
@@ -86,8 +103,13 @@ export function ClientPortalTimeZones() {
   const londonTime = clocks?.londonTime ?? "––:––";
   const aheadLabel = clocks?.aheadLabel ?? "Checking the time difference…";
 
+  const flagClass = dense ? "h-8 w-8" : "h-11 w-11";
+
   return (
-    <section className="client-portal-card rounded-xl border border-white/[0.08] bg-white/[0.03] p-4" aria-label="Time zones">
+    <section
+      className={`client-portal-card rounded-xl border border-white/[0.08] bg-white/[0.03] ${dense ? "flex h-full flex-col p-3" : "p-4"}`}
+      aria-label="Time zones"
+    >
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Time zones</h2>
         <p className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-400">
@@ -95,21 +117,26 @@ export function ClientPortalTimeZones() {
           Live
         </p>
       </div>
-      <div className="mt-3 space-y-2">
+      <div className={dense ? "mt-2.5 space-y-2.5" : "mt-3 space-y-2"}>
         <ZoneRow
-          flag={<SouthAfricaFlag />}
+          dense={dense}
+          flag={<SouthAfricaFlag className={flagClass} />}
           place="South Africa"
           time={southAfricaTime}
           detail={clocks ? `SAST · ${clocks.southAfricaOffset}` : "SAST"}
         />
+        {dense ? <div className="border-t border-white/[0.06]" /> : null}
         <ZoneRow
-          flag={<UnitedKingdomFlag />}
+          dense={dense}
+          flag={<UnitedKingdomFlag className={flagClass} />}
           place="London, UK"
           time={londonTime}
           detail={clocks ? `${clocks.londonAbbr} · ${clocks.londonOffset}` : "London"}
         />
       </div>
-      <p className="client-portal-time-pill mt-3 flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-[13px] font-medium">
+      <p
+        className={`client-portal-time-pill flex items-center justify-center gap-2 rounded-xl border px-3 text-[13px] font-medium ${dense ? "mt-2.5 py-1.5" : "mt-3 py-2"}`}
+      >
         <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
           <circle cx="12" cy="12" r="8" />
           <path strokeLinecap="round" d="M12 8v4.5l3 1.5" />
