@@ -18,7 +18,7 @@ export const ATHLETE_NAV: AthleteNavItem[] = [
 export function AthleteSubNav({ pathname }: { pathname: string }) {
   return (
     <nav
-      className="mb-6 flex gap-2 overflow-x-auto border-b border-white/[0.06] pb-4 [-ms-overflow-style:none] [scrollbar-width:none] md:mb-8 md:flex-wrap md:overflow-visible [&::-webkit-scrollbar]:hidden"
+      className="mb-4 flex gap-1.5 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] md:flex-wrap md:overflow-visible [&::-webkit-scrollbar]:hidden"
       aria-label="Athlete workspace"
     >
       {ATHLETE_NAV.map((item) => {
@@ -37,10 +37,10 @@ export function AthleteSubNav({ pathname }: { pathname: string }) {
           <Link
             key={item.href}
             href={item.href}
-            className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium ring-1 transition-colors ${
+            className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
               active
-                ? "bg-brand-500/20 text-brand-200 ring-brand-500/30"
-                : "bg-white/[0.04] text-slate-400 ring-white/[0.08] hover:bg-white/[0.07]"
+                ? "bg-white/15 text-white"
+                : "text-slate-400 hover:bg-white/[0.06] hover:text-slate-200"
             }`}
           >
             {item.label}

@@ -72,7 +72,7 @@ function ZoneRow({
           <p className="text-sm leading-tight text-slate-200">{place}</p>
           <p className="mt-0.5 text-[11px] leading-tight text-slate-500">{detail}</p>
         </div>
-        <p className="text-xl font-semibold leading-none tabular-nums text-white">{time}</p>
+        <p className="text-2xl font-semibold leading-none tabular-nums tracking-tight text-white">{time}</p>
       </div>
     );
   }
@@ -103,11 +103,11 @@ export function ClientPortalTimeZones({ dense = false }: { dense?: boolean }) {
   const londonTime = clocks?.londonTime ?? "––:––";
   const aheadLabel = clocks?.aheadLabel ?? "Checking the time difference…";
 
-  const flagClass = dense ? "h-8 w-8" : "h-11 w-11";
+  const flagClass = dense ? "h-10 w-10" : "h-11 w-11";
 
   return (
     <section
-      className={`client-portal-card rounded-xl border border-white/[0.08] bg-white/[0.03] ${dense ? "flex h-full flex-col p-3" : "p-4"}`}
+      className={`client-portal-card border border-white/[0.08] bg-white/[0.03] ${dense ? "flex h-full flex-col rounded-2xl p-4" : "rounded-xl p-4"}`}
       aria-label="Time zones"
     >
       <div className="flex items-center justify-between gap-3">
@@ -117,7 +117,7 @@ export function ClientPortalTimeZones({ dense = false }: { dense?: boolean }) {
           Live
         </p>
       </div>
-      <div className={dense ? "mt-2.5 space-y-2.5" : "mt-3 space-y-2"}>
+      <div className={dense ? "mt-3 space-y-3" : "mt-3 space-y-2"}>
         <ZoneRow
           dense={dense}
           flag={<SouthAfricaFlag className={flagClass} />}
@@ -135,7 +135,7 @@ export function ClientPortalTimeZones({ dense = false }: { dense?: boolean }) {
         />
       </div>
       <p
-        className={`client-portal-time-pill flex items-center justify-center gap-2 rounded-xl border px-3 text-[13px] font-medium ${dense ? "mt-2.5 py-1.5" : "mt-3 py-2"}`}
+        className={`client-portal-time-pill flex items-center justify-center gap-2 border px-3 text-[13px] font-medium ${dense ? "mt-3 rounded-full py-1.5" : "mt-3 rounded-xl py-2"}`}
       >
         <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
           <circle cx="12" cy="12" r="8" />
