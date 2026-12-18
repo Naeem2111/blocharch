@@ -396,6 +396,8 @@ export function AthletePerformanceClient() {
     if (from) params.set("from", from);
     if (to) params.set("to", to);
     const query = params.toString();
+    let cancelled = false;
+    setSelectedId("");
     setLoading(true);
     setError("");
     fetch(`/api/ops/performance${query ? `?${query}` : ""}`)
@@ -404,20 +406,33 @@ export function AthletePerformanceClient() {
         return res.json() as Promise<Report>;
       })
       .then((json) => {
+        if (cancelled) return;
         setReport(json);
         setSelectedId((current) =>
           json.athletes.some((athlete) => athlete.athleteId === current) ? current : ""
         );
       })
       .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "Could not load athlete performance");
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Could not load athlete performance");
+        }
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [clientId, stage, complexity, from, to]);
 
   const ranked = useMemo(() => {
     const rows = [...(report?.athletes ?? [])];
-    rows.sort((a, b) => rankValue(b, rankBy) - rankValue(a, rankBy) || a.athleteName.localeCompare(b.athleteName));
+    rows.sort(
+      (a, b) =>
+        rankValue(b, rankBy) - rankValue(a, rankBy) ||
+        b.hoursSaved - a.hoursSaved ||
+        a.athleteName.localeCompare(b.athleteName)
+    );
     return rows.map((athlete, index) => ({ ...athlete, rank: index + 1 }));
   }, [report, rankBy]);
 
@@ -656,7 +671,7 @@ export function AthletePerformanceClient() {
             </p>
           ) : null}
         </div>
-        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-6">
+        <div className="grid grid-cols-2 gap-2 xl:grid-cols-6">
           <KpiCard
             label="Projects"
             value={num(team?.projects ?? null)}
@@ -745,7 +760,7 @@ export function AthletePerformanceClient() {
               </svg>
             </button>
             {openMenu === "rank" ? (
-              <div className="absolute right-0 z-30 mt-2 min-w-[16rem] overflow-hidden rounded-xl border border-white/[0.1] bg-[#0d1118] py-1 shadow-2xl">
+              <div className="absolute right-0 z-30 mt-2 max-h-72 min-w-[16rem] overflow-y-auto rounded-xl border border-white/[0.1] bg-[#0d1118] py-1 shadow-2xl">
                 {RANK_OPTIONS.map((item) => (
                   <MenuItem
                     key={item.value}
@@ -798,7 +813,7 @@ export function AthletePerformanceClient() {
                           textTone={asAvatarTextTone(athlete.profilePhotoTextTone)}
                           size={26}
                         />
-                        <span className="text-slate-100">{athlete.athleteName}</span>
+                        <span className="whitespace-nowrap text-slate-100">{athlete.athleteName}</span>
                       </span>
                     </td>
                     <td className="px-3 py-2.5 tabular-nums text-slate-200">{athlete.projectsCompleted}</td>
@@ -823,7 +838,7 @@ export function AthletePerformanceClient() {
 
       {selected ? (
         <>
-          <section className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-4 py-3">
+          <section className="grid grid-cols-2 items-center gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 sm:flex sm:flex-wrap sm:gap-x-6">
             <div className="flex items-center gap-3">
               <AthleteAvatar
                 name={selected.athleteName}
@@ -849,7 +864,7 @@ export function AthletePerformanceClient() {
                 ["Log compliance", percent(selected.logCompliance)],
               ] as Array<[string, string]>
             ).map(([label, value]) => (
-              <div key={label} className="min-w-[5.5rem] border-l border-white/[0.08] pl-4">
+              <div key={label} className="min-w-[5.5rem] sm:border-l sm:border-white/[0.08] sm:pl-4">
                 <p className="text-lg font-semibold tabular-nums text-white">{value}</p>
                 <p className="text-[11px] text-slate-500">{label}</p>
               </div>

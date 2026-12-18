@@ -256,10 +256,10 @@ export function AthleteDashboardClient() {
                     <p className="text-sm text-slate-400">{activePack.stageLabel}</p>
                   </div>
                 </div>
-                <div className="grid shrink-0 gap-2 sm:text-right">
+                <div className="grid shrink-0 gap-2 sm:min-w-[11rem] sm:text-right">
                   <div>
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Deadline</p>
-                    <p className="mt-0.5 text-sm font-medium text-white">{formatDeadline(activePack.dueAt)}</p>
+                    <p className="mt-0.5 whitespace-nowrap text-sm font-medium text-white">{formatDeadline(activePack.dueAt)}</p>
                   </div>
                   <div>
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Next handover</p>
