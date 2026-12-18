@@ -60,6 +60,39 @@ export type DeadlineRow = {
   dueOn: string | null;
 };
 
+export type PackPerformanceRow = {
+  stageLabel: string;
+  complexity: string;
+  complexityLabel: string;
+  packs: number;
+  averageHours: number | null;
+  averageTurnaroundDays: number | null;
+  hoursSaved: number;
+};
+
+export type PackHistoryRow = {
+  projectId: string;
+  name: string;
+  clientName: string;
+  stageLabel: string;
+  complexity: string;
+  complexityLabel: string;
+  workedHours: number;
+  dueAt: string | null;
+  completedAt: string | null;
+  hoursAhead: number;
+  outcome: "met" | "beaten" | "missed";
+};
+
+export type TeamOverview = {
+  projects: number;
+  stagesCompleted: number;
+  hoursWorked: number;
+  hoursSaved: number;
+  deadlineSuccess: number | null;
+  logCompliance: number | null;
+};
+
 export type PointsBreakdown = {
   beaten: number;
   met: number;
@@ -107,6 +140,8 @@ export type AthletePerformanceRow = {
   pointsBreakdown: PointsBreakdown;
   stages: PerformanceBucket[];
   complexities: PerformanceBucket[];
+  packs: PackPerformanceRow[];
+  history: PackHistoryRow[];
   deadlines: DeadlineRow[];
   deadlinesTruncated: boolean;
 };
@@ -273,6 +308,7 @@ export async function buildAthletePerformance(input: {
       select: {
         id: true,
         name: true,
+        projectNumber: true,
         assignedAthleteId: true,
         complexity: true,
         currentStage: true,
@@ -371,8 +407,11 @@ export async function buildAthletePerformance(input: {
     onTimeDays: Set<string>;
     submittedDays: Set<string>;
     points: PointsBreakdown;
+    projectKeys: Set<string>;
     stages: Map<string, Bucket>;
     complexities: Map<string, Bucket>;
+    packs: Map<string, Bucket & { stageLabel: string; complexity: string; complexityLabel: string }>;
+    history: PackHistoryRow[];
     deadlines: DeadlineRow[];
   };
 
@@ -410,8 +449,11 @@ export async function buildAthletePerformance(input: {
       backlog: 0,
       outstanding: 0,
     },
+    projectKeys: new Set<string>(),
     stages: new Map(),
     complexities: new Map(),
+    packs: new Map(),
+    history: [],
     deadlines: [],
   });
 
@@ -497,9 +539,18 @@ export async function buildAthletePerformance(input: {
           row.turnaroundSamples += 1;
         }
       }
+      row.projectKeys.add(project.projectNumber.trim() || project.id);
       const stageBucket = row.stages.get(label) ?? blankBucket(label);
       const complexityBucket = row.complexities.get(complexityLabel) ?? blankBucket(complexityLabel);
-      for (const bucket of [stageBucket, complexityBucket]) {
+      const packKey = `${label}::${project.complexity}`;
+      const packBucket =
+        row.packs.get(packKey) ??
+        Object.assign(blankBucket(label), {
+          stageLabel: label,
+          complexity: project.complexity,
+          complexityLabel,
+        });
+      for (const bucket of [stageBucket, complexityBucket, packBucket]) {
         bucket.count += 1;
         bucket.hoursSum += actual;
         bucket.actualHours += actual;
@@ -516,6 +567,22 @@ export async function buildAthletePerformance(input: {
       }
       row.stages.set(label, stageBucket);
       row.complexities.set(complexityLabel, complexityBucket);
+      row.packs.set(packKey, packBucket);
+      const historyOutcome: PackHistoryRow["outcome"] =
+        outcome === "beaten" || outcome === "missed" ? outcome : "met";
+      row.history.push({
+        projectId: project.id,
+        name: project.name,
+        clientName: project.client.name,
+        stageLabel: label,
+        complexity: project.complexity,
+        complexityLabel,
+        workedHours: round1(actual),
+        dueAt: due ? due.toISOString() : null,
+        completedAt: completedAt ? completedAt.toISOString() : null,
+        hoursAhead: historyOutcome === "beaten" && hoursDelta != null ? round1(Math.max(0, hoursDelta)) : 0,
+        outcome: historyOutcome,
+      });
     }
 
     if (outcome === "beaten" && hoursDelta != null) {
@@ -623,7 +690,7 @@ export async function buildAthletePerformance(input: {
       ...profile,
       rank: 0,
       points: total,
-      projectsCompleted: row.projectsCompleted,
+      projectsCompleted: row.projectKeys.size,
       stagesCompleted: row.projectsCompleted,
       hoursWorked: row.hoursWorked,
       hoursSaved: round1(row.hoursSaved),
@@ -654,6 +721,26 @@ export async function buildAthletePerformance(input: {
       complexities: Array.from(row.complexities.values())
         .map(finishBucket)
         .sort((a, b) => complexityOrder.indexOf(a.label) - complexityOrder.indexOf(b.label)),
+      packs: Array.from(row.packs.values())
+        .map((bucket) => ({
+          stageLabel: bucket.stageLabel,
+          complexity: bucket.complexity,
+          complexityLabel: bucket.complexityLabel,
+          packs: bucket.count,
+          averageHours: bucket.count > 0 ? round1(bucket.hoursSum / bucket.count) : null,
+          averageTurnaroundDays:
+            bucket.turnaroundSamples > 0 ? round1(bucket.turnaroundSum / bucket.turnaroundSamples) : null,
+          hoursSaved: round1(bucket.hoursSaved),
+        }))
+        .sort(
+          (a, b) =>
+            b.packs - a.packs ||
+            a.stageLabel.localeCompare(b.stageLabel) ||
+            complexityOrder.indexOf(a.complexityLabel) - complexityOrder.indexOf(b.complexityLabel)
+        ),
+      history: row.history
+        .sort((a, b) => (b.completedAt ?? "").localeCompare(a.completedAt ?? ""))
+        .slice(0, 20),
       deadlines,
       deadlinesTruncated: row.deadlines.length > deadlines.length,
     });
@@ -677,5 +764,47 @@ export async function buildAthletePerformance(input: {
     filters: { clientId, stage, complexity, from, to, scopedLogs },
     rules: PERFORMANCE_RULES,
     athletes: result,
+  };
+}
+
+export function summarizeTeam(athletes: AthletePerformanceRow[]): TeamOverview {
+  let projects = 0;
+  let stagesCompleted = 0;
+  let hoursWorked = 0;
+  let hoursSaved = 0;
+  let scored = 0;
+  let successful = 0;
+  let logsOnTime = 0;
+  let expectedLogs = 0;
+  for (const athlete of athletes) {
+    projects += athlete.projectsCompleted;
+    stagesCompleted += athlete.stagesCompleted;
+    hoursWorked += athlete.hoursWorked;
+    hoursSaved += athlete.hoursSaved;
+    scored += athlete.deadlinesMet + athlete.deadlinesBeaten + athlete.deadlinesMissed;
+    successful += athlete.deadlinesMet + athlete.deadlinesBeaten;
+    logsOnTime += athlete.logsOnTime;
+    expectedLogs += athlete.logsOnTime + athlete.logsBacklogged + athlete.outstandingDays;
+  }
+  return {
+    projects,
+    stagesCompleted,
+    hoursWorked: round1(hoursWorked),
+    hoursSaved: round1(hoursSaved),
+    deadlineSuccess: scored > 0 ? round1((successful / scored) * 100) : null,
+    logCompliance: expectedLogs > 0 ? round1((logsOnTime / expectedLogs) * 100) : null,
+  };
+}
+
+export function previousPeriod(from: string, to: string): { from: string; to: string } | null {
+  const start = Date.parse(`${from}T00:00:00Z`);
+  const end = Date.parse(`${to}T00:00:00Z`);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return null;
+  const days = Math.round((end - start) / 86400000) + 1;
+  const previousTo = new Date(start - 86400000);
+  const previousFrom = new Date(previousTo.getTime() - (days - 1) * 86400000);
+  return {
+    from: previousFrom.toISOString().slice(0, 10),
+    to: previousTo.toISOString().slice(0, 10),
   };
 }

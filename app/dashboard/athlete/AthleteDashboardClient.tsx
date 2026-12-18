@@ -109,7 +109,10 @@ function formatLogDate(day: string) {
 }
 
 function statusClass(status: string) {
-  if (status === "in_progress" || status === "completed" || status === "handed_over") {
+  if (status === "in_progress") {
+    return "bg-brand-500/15 text-brand-200 ring-brand-400/40";
+  }
+  if (status === "completed" || status === "handed_over") {
     return "bg-emerald-500/15 text-emerald-300 ring-emerald-400/40";
   }
   if (status === "blocked") return "bg-red-500/15 text-red-300 ring-red-400/40";
@@ -253,14 +256,14 @@ export function AthleteDashboardClient() {
                     <p className="text-sm text-slate-400">{activePack.stageLabel}</p>
                   </div>
                 </div>
-                <div className="grid shrink-0 gap-2 sm:text-right">
+                <div className="grid shrink-0 gap-2 sm:min-w-[11rem] sm:text-right">
                   <div>
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Deadline</p>
-                    <p className="mt-0.5 text-sm font-medium text-white">{formatDeadline(activePack.dueAt)}</p>
+                    <p className="mt-0.5 whitespace-nowrap text-sm font-medium text-white">{formatDeadline(activePack.dueAt)}</p>
                   </div>
                   <div>
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Next handover</p>
-                    <p className="mt-0.5 text-sm font-medium text-white">{activePack.name}</p>
+                    <p className="mt-0.5 text-sm font-medium text-white">{activePack.stageLabel}</p>
                   </div>
                 </div>
               </div>
@@ -273,7 +276,7 @@ export function AthleteDashboardClient() {
                 </div>
                 <Link
                   href="/dashboard/athlete/projects"
-                  className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-slate-100"
+                  className="rounded-full bg-brand-400 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-brand-300"
                 >
                   Open pack
                 </Link>
@@ -356,9 +359,9 @@ export function AthleteDashboardClient() {
                 </dt>
                 <dd className="tabular-nums">{zar(summary.overtimeEarningsZar)}</dd>
               </div>
-              <div className="flex justify-between gap-3 border-t border-white/[0.06] pt-2 font-semibold text-white">
+              <div className="flex justify-between gap-3 border-t border-white/[0.06] pt-2 font-semibold text-brand-300">
                 <dt>Total</dt>
-                <dd className="tabular-nums">{zar(summary.totalEarningsZar)}</dd>
+                <dd className="tabular-nums text-brand-300">{zar(summary.totalEarningsZar)}</dd>
               </div>
             </dl>
             <p className="mt-3 text-[11px] text-slate-500">Overtime starts above {profile.monthlyHourCap}h</p>
@@ -401,17 +404,17 @@ export function AthleteDashboardClient() {
               <p className="text-sm font-semibold text-white">Daily log performance</p>
               <div className="mt-3 flex items-center justify-between gap-4">
                 <dl className="space-y-2 text-sm text-slate-300">
-                  <div className="grid grid-cols-[max-content_2.25rem] items-baseline gap-x-6">
-                    <dt>Submitted logs</dt>
-                    <dd className="text-right tabular-nums text-white">{data.logPerformance.submitted}</dd>
+                  <div className="flex items-baseline justify-between gap-6">
+                    <dt className="whitespace-nowrap">Submitted logs</dt>
+                    <dd className="tabular-nums text-white">{data.logPerformance.submitted}</dd>
                   </div>
-                  <div className="grid grid-cols-[max-content_2.25rem] items-baseline gap-x-6">
-                    <dt>Same day</dt>
-                    <dd className="text-right tabular-nums text-white">{data.logPerformance.sameDay}</dd>
+                  <div className="flex items-baseline justify-between gap-6">
+                    <dt className="whitespace-nowrap">Same day</dt>
+                    <dd className="tabular-nums text-white">{data.logPerformance.sameDay}</dd>
                   </div>
-                  <div className="grid grid-cols-[max-content_2.25rem] items-baseline gap-x-6">
-                    <dt>Backlogged</dt>
-                    <dd className="text-right tabular-nums text-white">{data.logPerformance.backlogged}</dd>
+                  <div className="flex items-baseline justify-between gap-6">
+                    <dt className="whitespace-nowrap">Backlogged</dt>
+                    <dd className="tabular-nums text-white">{data.logPerformance.backlogged}</dd>
                   </div>
                 </dl>
                 <ComplianceRing percent={data.logPerformance.compliance} />
