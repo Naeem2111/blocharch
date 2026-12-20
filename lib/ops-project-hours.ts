@@ -26,17 +26,12 @@ export async function quotedHoursByProjectIds(
   const map = new Map<string, number | null>();
   if (ids.length === 0) return map;
 
-  try {
-    const rows = await prisma.$queryRaw<Array<{ id: string; quoted_hours: unknown }>>(
-      Prisma.sql`SELECT id, quoted_hours FROM ops_projects WHERE id IN (${Prisma.join(
-        ids.map((id) => Prisma.sql`${id}`)
-      )})`
-    );
-    for (const row of rows) {
-      map.set(row.id, row.quoted_hours == null ? null : Number(row.quoted_hours));
-    }
-  } catch {
-    for (const id of ids) map.set(id, null);
+  const rows = await prisma.opsProject.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, quotedHours: true },
+  });
+  for (const row of rows) {
+    map.set(row.id, row.quotedHours == null ? null : Number(row.quotedHours));
   }
   return map;
 }
