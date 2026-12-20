@@ -303,6 +303,14 @@ input[type="month"] {
   --tw-ring-color: rgb(203 213 225 / 0.8) !important;
 }
 
+[data-theme="light"] .bg-\[\#0d1118\] {
+  background-color: #ffffff !important;
+}
+
+[data-theme="light"] .hover\:bg-white\/\[0\.05\]:hover {
+  background-color: rgb(241 245 249 / 1) !important;
+}
+
 [data-theme="light"] .bg-white\/\[0\.03\] {
   background-color: rgb(248 250 252 / 1) !important;
 }
