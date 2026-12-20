@@ -67,13 +67,16 @@ export type PackPerformanceRow = {
   packs: number;
   averageHours: number | null;
   averageTurnaroundDays: number | null;
-  hoursSaved: number;
+  hoursSaved: number | null;
 };
 
 export type PackHistoryRow = {
   projectId: string;
   name: string;
   clientName: string;
+  clientLogoUrl: string | null;
+  clientLogoBgColor: string | null;
+  clientLogoTextTone: string | null;
   stageLabel: string;
   complexity: string;
   complexityLabel: string;
@@ -81,14 +84,14 @@ export type PackHistoryRow = {
   dueAt: string | null;
   completedAt: string | null;
   hoursAhead: number;
-  outcome: "met" | "beaten" | "missed";
+  outcome: "met" | "beaten" | "missed" | "none";
 };
 
 export type TeamOverview = {
   projects: number;
   stagesCompleted: number;
   hoursWorked: number;
-  hoursSaved: number;
+  hoursSaved: number | null;
   deadlineSuccess: number | null;
   logCompliance: number | null;
 };
@@ -118,7 +121,7 @@ export type AthletePerformanceRow = {
   projectsCompleted: number;
   stagesCompleted: number;
   hoursWorked: number;
-  hoursSaved: number;
+  hoursSaved: number | null;
   hoursExceeded: number;
   allocatedHours: number | null;
   actualHours: number;
@@ -318,7 +321,7 @@ export async function buildAthletePerformance(input: {
         athleteDueDate: true,
         completedAt: true,
         updatedAt: true,
-        client: { select: { name: true } },
+        client: { select: { name: true, logoUrl: true, logoBgColor: true, logoTextTone: true } },
         customStage: { select: { label: true } },
         athleteAssignments: {
           where: { isPrimary: true, removedAt: null },
@@ -569,11 +572,14 @@ export async function buildAthletePerformance(input: {
       row.complexities.set(complexityLabel, complexityBucket);
       row.packs.set(packKey, packBucket);
       const historyOutcome: PackHistoryRow["outcome"] =
-        outcome === "beaten" || outcome === "missed" ? outcome : "met";
+        outcome === "beaten" || outcome === "missed" || outcome === "met" ? outcome : "none";
       row.history.push({
         projectId: project.id,
         name: project.name,
         clientName: project.client.name,
+        clientLogoUrl: project.client.logoUrl,
+        clientLogoBgColor: project.client.logoBgColor,
+        clientLogoTextTone: project.client.logoTextTone,
         stageLabel: label,
         complexity: project.complexity,
         complexityLabel,
@@ -693,7 +699,7 @@ export async function buildAthletePerformance(input: {
       projectsCompleted: row.projectKeys.size,
       stagesCompleted: row.projectsCompleted,
       hoursWorked: row.hoursWorked,
-      hoursSaved: round1(row.hoursSaved),
+      hoursSaved: row.quotedCount > 0 ? round1(row.hoursSaved) : null,
       hoursExceeded: round1(row.hoursExceeded),
       allocatedHours: row.quotedCount > 0 ? round1(row.allocatedHours) : null,
       actualHours: round1(row.actualHours),
@@ -730,7 +736,7 @@ export async function buildAthletePerformance(input: {
           averageHours: bucket.count > 0 ? round1(bucket.hoursSum / bucket.count) : null,
           averageTurnaroundDays:
             bucket.turnaroundSamples > 0 ? round1(bucket.turnaroundSum / bucket.turnaroundSamples) : null,
-          hoursSaved: round1(bucket.hoursSaved),
+          hoursSaved: bucket.quotedCount > 0 ? round1(bucket.hoursSaved) : null,
         }))
         .sort(
           (a, b) =>
@@ -747,12 +753,15 @@ export async function buildAthletePerformance(input: {
   }
 
   result.sort(
-    (a, b) => b.points - a.points || b.hoursSaved - a.hoursSaved || a.athleteName.localeCompare(b.athleteName)
+    (a, b) =>
+      b.points - a.points ||
+      (b.hoursSaved ?? -1) - (a.hoursSaved ?? -1) ||
+      a.athleteName.localeCompare(b.athleteName)
   );
   let rank = 0;
   let previous = "";
   result.forEach((athlete, index) => {
-    const key = `${athlete.points}|${athlete.hoursSaved}`;
+    const key = `${athlete.points}|${athlete.hoursSaved ?? "none"}`;
     if (key !== previous) {
       rank = index + 1;
       previous = key;
@@ -772,6 +781,7 @@ export function summarizeTeam(athletes: AthletePerformanceRow[]): TeamOverview {
   let stagesCompleted = 0;
   let hoursWorked = 0;
   let hoursSaved = 0;
+  let quotedAthletes = 0;
   let scored = 0;
   let successful = 0;
   let logsOnTime = 0;
@@ -780,7 +790,10 @@ export function summarizeTeam(athletes: AthletePerformanceRow[]): TeamOverview {
     projects += athlete.projectsCompleted;
     stagesCompleted += athlete.stagesCompleted;
     hoursWorked += athlete.hoursWorked;
-    hoursSaved += athlete.hoursSaved;
+    if (athlete.hoursSaved != null) {
+      hoursSaved += athlete.hoursSaved;
+      quotedAthletes += 1;
+    }
     scored += athlete.deadlinesMet + athlete.deadlinesBeaten + athlete.deadlinesMissed;
     successful += athlete.deadlinesMet + athlete.deadlinesBeaten;
     logsOnTime += athlete.logsOnTime;
@@ -790,7 +803,7 @@ export function summarizeTeam(athletes: AthletePerformanceRow[]): TeamOverview {
     projects,
     stagesCompleted,
     hoursWorked: round1(hoursWorked),
-    hoursSaved: round1(hoursSaved),
+    hoursSaved: quotedAthletes > 0 ? round1(hoursSaved) : null,
     deadlineSuccess: scored > 0 ? round1((successful / scored) * 100) : null,
     logCompliance: expectedLogs > 0 ? round1((logsOnTime / expectedLogs) * 100) : null,
   };

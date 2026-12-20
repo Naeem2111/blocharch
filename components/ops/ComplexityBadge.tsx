@@ -5,11 +5,21 @@ const COMPLEXITY_TONE: Record<string, { background: string; border: string; colo
   all: { background: "rgba(148, 163, 184, 0.14)", border: "rgba(148, 163, 184, 0.4)", color: "#cbd5e1" },
 };
 
-export function ComplexityBadge({ value, label }: { value: string; label: string }) {
+export function ComplexityBadge({
+  value,
+  label,
+  size = "sm",
+}: {
+  value: string;
+  label: string;
+  size?: "sm" | "md";
+}) {
   const tone = COMPLEXITY_TONE[value] ?? COMPLEXITY_TONE.all;
   return (
     <span
-      className="inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+      className={`inline-flex rounded-full border font-semibold ${
+        size === "md" ? "px-3 py-1 text-xs" : "px-2.5 py-0.5 text-[11px]"
+      }`}
       style={{ backgroundColor: tone.background, borderColor: tone.border, color: tone.color }}
     >
       {label}
