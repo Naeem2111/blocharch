@@ -315,6 +315,16 @@ input[type="month"] {
   background-color: rgb(248 250 252 / 1) !important;
 }
 
+.perf-card-head {
+  background-color: rgb(255 255 255 / 0.055);
+  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+}
+
+[data-theme="light"] .perf-card-head {
+  background-color: rgb(241 245 249) !important;
+  border-bottom-color: rgb(203 213 225 / 0.95) !important;
+}
+
 [data-theme="light"] .bg-white\/\[0\.04\] {
   background-color: rgb(255 255 255 / 0.95) !important;
 }
