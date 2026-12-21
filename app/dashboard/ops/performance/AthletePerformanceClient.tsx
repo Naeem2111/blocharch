@@ -120,15 +120,6 @@ const STAGE_SHORT: Record<string, string> = {
   "Housekeeping / Internal": "Housekeeping",
 };
 
-const STAGE_TONE: Record<string, { background: string; border: string; color: string }> = {
-  Existing: { background: "rgba(34, 211, 238, 0.16)", border: "rgba(34, 211, 238, 0.45)", color: "#67e8f9" },
-  Proposed: { background: "rgba(168, 85, 247, 0.18)", border: "rgba(192, 132, 252, 0.5)", color: "#d8b4fe" },
-  Planning: { background: "rgba(245, 158, 11, 0.18)", border: "rgba(251, 191, 36, 0.5)", color: "#fbbf24" },
-  Tender: { background: "rgba(249, 115, 22, 0.18)", border: "rgba(251, 146, 60, 0.5)", color: "#fdba74" },
-  Construction: { background: "rgba(59, 130, 246, 0.18)", border: "rgba(96, 165, 250, 0.5)", color: "#93c5fd" },
-  Housekeeping: { background: "rgba(148, 163, 184, 0.16)", border: "rgba(148, 163, 184, 0.4)", color: "#cbd5e1" },
-};
-
 const GREEN = "#16a34a";
 
 function isoDate(date: Date): string {
@@ -223,16 +214,17 @@ function useOutsideClose(open: boolean, onClose: () => void) {
   }, [open, onClose]);
 }
 
-function StageBadge({ label }: { label: string }) {
-  const short = shortStage(label);
-  const tone = STAGE_TONE[short] ?? STAGE_TONE.Housekeeping;
+function StageLabel({ label }: { label: string }) {
+  return <span className="text-[15px] font-medium text-slate-100">{shortStage(label)}</span>;
+}
+
+function LayersIcon({ className = "h-4 w-4 text-slate-300" }: { className?: string }) {
   return (
-    <span
-      className="inline-flex rounded-md border px-2.5 py-1 text-xs font-semibold"
-      style={{ backgroundColor: tone.background, borderColor: tone.border, color: tone.color }}
-    >
-      {short}
-    </span>
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
+      <path d="M12 3 4 7.5 12 12l8-4.5L12 3z" />
+      <path d="M4 12.5 12 17l8-4.5" />
+      <path d="M4 16.5 12 21l8-4.5" />
+    </svg>
   );
 }
 
@@ -365,13 +357,13 @@ function MenuItem({
 
 function Ring({ value, caption }: { value: number | null; caption: string }) {
   const pct = Math.max(0, Math.min(100, value ?? 0));
-  const size = 118;
-  const stroke = 9;
+  const size = 148;
+  const stroke = 11;
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   const dash = (pct / 100) * circumference;
   return (
-    <div className="relative h-[118px] w-[118px] shrink-0">
+    <div className="relative h-[148px] w-[148px] shrink-0">
       <svg viewBox={`0 0 ${size} ${size}`} className="h-full w-full -rotate-90">
         <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="rgba(148,163,184,0.18)" strokeWidth={stroke} />
         <circle
@@ -387,8 +379,8 @@ function Ring({ value, caption }: { value: number | null; caption: string }) {
       </svg>
       <div className="absolute inset-0 grid place-items-center text-center">
         <div>
-          <p className="text-2xl font-semibold leading-none text-white">{percent(value)}</p>
-          <p className="mt-1.5 text-xs leading-none text-slate-300">{caption}</p>
+          <p className="text-[1.75rem] font-semibold leading-none text-white">{percent(value)}</p>
+          <p className="mt-2 text-sm leading-none text-slate-300">{caption}</p>
         </div>
       </div>
     </div>
@@ -481,13 +473,13 @@ function MetricLine({
 }) {
   return (
     <div className="flex items-center justify-between gap-6">
-      <dt className="flex items-center gap-2.5 text-sm text-slate-200">
-        <span className="grid h-8 w-8 place-items-center rounded-lg bg-white/[0.05] text-slate-200 ring-1 ring-white/[0.08]">
+      <dt className="flex items-center gap-3 whitespace-nowrap text-base text-slate-200">
+        <span className="grid h-9 w-9 place-items-center rounded-lg bg-white/[0.05] text-slate-200 ring-1 ring-white/[0.08]">
           {icon}
         </span>
         {label}
       </dt>
-      <dd className="text-base font-semibold tabular-nums text-white">{value}</dd>
+      <dd className="text-lg font-semibold tabular-nums text-white">{value}</dd>
     </div>
   );
 }
@@ -757,11 +749,7 @@ export function AthletePerformanceClient() {
             onToggle={() => setOpenMenu((current) => (current === "stage" ? null : "stage"))}
             label={
               <>
-                <svg className="h-4 w-4 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
-                  <path d="M12 3 4 7.5 12 12l8-4.5L12 3z" />
-                  <path d="M4 12.5 12 17l8-4.5" />
-                  <path d="M4 16.5 12 21l8-4.5" />
-                </svg>
+                <LayersIcon />
                 {stage ? shortStage(stageLabel) : "All stages"}
               </>
             }
@@ -784,7 +772,7 @@ export function AthletePerformanceClient() {
                   setOpenMenu(null);
                 }}
               >
-                <StageBadge label={option.label} />
+                <LayersIcon className="h-4 w-4 shrink-0 text-slate-400" />
                 <span className="whitespace-nowrap">{option.label}</span>
               </MenuItem>
             ))}
@@ -795,7 +783,7 @@ export function AthletePerformanceClient() {
                 setOpenMenu(null);
               }}
             >
-              <StageBadge label="Custom package" />
+              <LayersIcon className="h-4 w-4 shrink-0 text-slate-400" />
               Custom package
             </MenuItem>
           </FilterMenu>
@@ -889,7 +877,7 @@ export function AthletePerformanceClient() {
 
       <section>
         <div className="mb-3 flex items-baseline gap-2">
-          <h2 className="text-base font-semibold tracking-tight text-white">Team overview</h2>
+          <h2 className="text-lg font-semibold tracking-tight text-white">Team overview</h2>
           {previous ? (
             <p className="text-sm text-slate-400">
               vs previous {period === "30d" ? "30 days" : period === "7d" ? "7 days" : "period"}
@@ -972,7 +960,7 @@ export function AthletePerformanceClient() {
 
       <section className="rounded-2xl border border-white/[0.08] bg-white/[0.02]">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
-          <h2 className="text-base font-semibold tracking-tight text-white">Team leaderboard</h2>
+          <h2 className="text-lg font-semibold tracking-tight text-white">Team leaderboard</h2>
           <div className="relative" data-menu>
             <button
               type="button"
@@ -1098,29 +1086,29 @@ export function AthletePerformanceClient() {
             ))}
           </section>
 
-          <div className="grid gap-3 xl:grid-cols-[minmax(0,1.15fr)_minmax(18rem,0.9fr)_minmax(18rem,0.9fr)]">
-            <section className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
-              <h2 className="text-base font-semibold text-white">Pack performance</h2>
+          <div className="grid gap-3">
+            <section className="overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.02]">
+              <h2 className="perf-card-head px-5 py-3.5 text-lg font-semibold text-white">Pack performance</h2>
               {selected.packs.length === 0 ? (
-                <p className="mt-4 text-sm text-slate-400">No finished packs in this view.</p>
+                <p className="px-5 py-4 text-sm text-slate-400">No finished packs in this view.</p>
               ) : (
-                <div className="mt-3 overflow-x-auto">
+                <div className="overflow-x-auto px-5 pb-4 pt-2">
                   <table className="min-w-full text-left text-[15px]">
                     <thead className="text-xs uppercase tracking-wider text-slate-300">
                       <tr>
                         <th className="py-2 pr-3 font-semibold">Stage</th>
                         <th className="px-2 py-2 font-semibold">Complexity</th>
                         <th className="px-2 py-2 font-semibold">Packs</th>
-                        <th className="px-2 py-2 font-semibold">Avg worked</th>
-                        <th className="px-2 py-2 font-semibold">Avg turnaround</th>
-                        <th className="py-2 pl-2 font-semibold">Hours saved</th>
+                        <th className="whitespace-nowrap px-2 py-2 font-semibold">Avg worked</th>
+                        <th className="whitespace-nowrap px-2 py-2 font-semibold">Avg turnaround</th>
+                        <th className="whitespace-nowrap py-2 pl-2 font-semibold">Hours saved</th>
                       </tr>
                     </thead>
                     <tbody>
                       {selected.packs.map((row) => (
                         <tr key={`${row.stageLabel}-${row.complexity}`} className="border-t border-white/[0.06]">
                           <td className="py-3 pr-3">
-                            <StageBadge label={row.stageLabel} />
+                            <StageLabel label={row.stageLabel} />
                           </td>
                           <td className="px-2 py-3">
                             <ComplexityBadge value={row.complexity} label={row.complexityLabel} size="md" />
@@ -1141,10 +1129,11 @@ export function AthletePerformanceClient() {
               )}
             </section>
 
-            <section className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
-              <h2 className="text-base font-semibold text-white">Deadline performance</h2>
-              <div className="mt-5 flex items-center justify-between gap-4">
-                <dl className="min-w-0 flex-1 space-y-3">
+            <div className="grid gap-3 lg:grid-cols-2">
+            <section className="flex flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.02]">
+              <h2 className="perf-card-head px-5 py-3.5 text-lg font-semibold text-white">Deadline performance</h2>
+              <div className="flex flex-1 flex-wrap items-center justify-between gap-5 px-5 py-5">
+                <dl className="min-w-[14rem] flex-1 space-y-4">
                   <MetricLine
                     label="Total deadlines"
                     value={selected.deadlinesMet + selected.deadlinesBeaten + selected.deadlinesMissed}
@@ -1187,10 +1176,10 @@ export function AthletePerformanceClient() {
               </div>
             </section>
 
-            <section className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
-              <h2 className="text-base font-semibold text-white">Daily log performance</h2>
-              <div className="mt-5 flex items-center justify-between gap-4">
-                <dl className="min-w-0 flex-1 space-y-3">
+            <section className="flex flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.02]">
+              <h2 className="perf-card-head px-5 py-3.5 text-lg font-semibold text-white">Daily log performance</h2>
+              <div className="flex flex-1 flex-wrap items-center justify-between gap-5 px-5 py-5">
+                <dl className="min-w-[14rem] flex-1 space-y-4">
                   <MetricLine
                     label="Submitted sessions"
                     value={submitted}
@@ -1224,11 +1213,12 @@ export function AthletePerformanceClient() {
                 <Ring value={selected.logCompliance} caption="Compliance" />
               </div>
             </section>
+            </div>
           </div>
 
           <section className="rounded-2xl border border-white/[0.08] bg-white/[0.02] px-5 py-4">
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-              <h2 className="flex items-center gap-2 text-base font-semibold text-white">
+            <div className="flex flex-wrap items-stretch gap-y-4">
+              <h2 className="flex items-center gap-2 self-center pr-5 text-lg font-semibold text-white">
                 Performance points
                 <span
                   className="grid h-5 w-5 place-items-center rounded-full text-xs text-slate-300 ring-1 ring-white/20"
@@ -1245,10 +1235,10 @@ export function AthletePerformanceClient() {
                   ["Missed deadlines", missedPoints],
                 ] as Array<[string, number]>
               ).map(([label, value]) => (
-                <div key={label} className="flex items-baseline gap-2 border-l border-white/[0.08] pl-5">
+                <div key={label} className="flex min-w-[8.5rem] flex-1 flex-col justify-center border-l border-white/[0.08] px-5">
                   <span className="text-sm text-slate-300">{label}</span>
                   <span
-                    className={`text-lg font-semibold tabular-nums ${
+                    className={`mt-1 text-2xl font-semibold tabular-nums ${
                       value > 0 ? "text-emerald-300" : value < 0 ? "text-red-300" : "text-slate-200"
                     }`}
                   >
@@ -1256,15 +1246,15 @@ export function AthletePerformanceClient() {
                   </span>
                 </div>
               ))}
-              <div className="ml-auto flex items-baseline gap-2">
+              <div className="ml-auto flex min-w-[5.5rem] flex-col justify-center border-l border-white/[0.08] pl-5 text-right">
                 <span className="text-sm text-slate-300">Net</span>
-                <span className="text-2xl font-semibold tabular-nums text-white">{netPoints}</span>
+                <span className="mt-1 text-3xl font-semibold tabular-nums text-white">{netPoints}</span>
               </div>
             </div>
           </section>
 
           <section className="overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.02]">
-            <h2 className="px-5 py-3.5 text-base font-semibold text-white">Recent pack history</h2>
+            <h2 className="px-5 py-3.5 text-lg font-semibold text-white">Recent pack history</h2>
             {selected.history.length === 0 ? (
               <p className="px-5 pb-4 text-sm text-slate-400">No finished packs in this view.</p>
             ) : (
@@ -1300,7 +1290,7 @@ export function AthletePerformanceClient() {
                           </span>
                         </td>
                         <td className="px-3 py-3">
-                          <StageBadge label={row.stageLabel} />
+                          <StageLabel label={row.stageLabel} />
                         </td>
                         <td className="px-3 py-3">
                           <ComplexityBadge value={row.complexity} label={row.complexityLabel} size="md" />
