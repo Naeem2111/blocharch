@@ -220,6 +220,7 @@
 
 [data-theme="light"] .border-white\/10,
 [data-theme="light"] .border-white\/20,
+[data-theme="light"] .border-white\/25,
 [data-theme="light"] .border-white\/\[0\.06\],
 [data-theme="light"] .border-white\/\[0\.08\],
 [data-theme="light"] .border-white\/\[0\.1\],
@@ -316,12 +317,12 @@ input[type="month"] {
 }
 
 .perf-card-head {
-  background-color: rgb(255 255 255 / 0.055);
-  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+  background-color: rgb(255 255 255 / 0.09);
+  border-bottom: 1px solid rgb(255 255 255 / 0.1);
 }
 
 [data-theme="light"] .perf-card-head {
-  background-color: rgb(241 245 249) !important;
+  background-color: rgb(226 232 240) !important;
   border-bottom-color: rgb(203 213 225 / 0.95) !important;
 }
 

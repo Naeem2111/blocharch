@@ -357,13 +357,13 @@ function MenuItem({
 
 function Ring({ value, caption }: { value: number | null; caption: string }) {
   const pct = Math.max(0, Math.min(100, value ?? 0));
-  const size = 168;
-  const stroke = 12;
+  const size = 148;
+  const stroke = 11;
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   const dash = (pct / 100) * circumference;
   return (
-    <div className="relative h-[168px] w-[168px] shrink-0">
+    <div className="relative h-[148px] w-[148px] shrink-0">
       <svg viewBox={`0 0 ${size} ${size}`} className="h-full w-full -rotate-90">
         <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="rgba(148,163,184,0.18)" strokeWidth={stroke} />
         <circle
@@ -379,7 +379,7 @@ function Ring({ value, caption }: { value: number | null; caption: string }) {
       </svg>
       <div className="absolute inset-0 grid place-items-center text-center">
         <div>
-          <p className="text-3xl font-semibold leading-none text-white">{percent(value)}</p>
+          <p className="text-[1.75rem] font-semibold leading-none text-white">{percent(value)}</p>
           <p className="mt-2 text-sm leading-none text-slate-300">{caption}</p>
         </div>
       </div>
@@ -473,7 +473,7 @@ function MetricLine({
 }) {
   return (
     <div className="flex items-center justify-between gap-6">
-      <dt className="flex items-center gap-3 text-base text-slate-200">
+      <dt className="flex items-center gap-3 whitespace-nowrap text-base text-slate-200">
         <span className="grid h-9 w-9 place-items-center rounded-lg bg-white/[0.05] text-slate-200 ring-1 ring-white/[0.08]">
           {icon}
         </span>
@@ -1086,7 +1086,7 @@ export function AthletePerformanceClient() {
             ))}
           </section>
 
-          <div className="grid gap-3 xl:grid-cols-[minmax(0,1.15fr)_minmax(18rem,0.9fr)_minmax(18rem,0.9fr)]">
+          <div className="grid gap-3">
             <section className="overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.02]">
               <h2 className="perf-card-head px-5 py-3.5 text-lg font-semibold text-white">Pack performance</h2>
               {selected.packs.length === 0 ? (
@@ -1099,9 +1099,9 @@ export function AthletePerformanceClient() {
                         <th className="py-2 pr-3 font-semibold">Stage</th>
                         <th className="px-2 py-2 font-semibold">Complexity</th>
                         <th className="px-2 py-2 font-semibold">Packs</th>
-                        <th className="px-2 py-2 font-semibold">Avg worked</th>
-                        <th className="px-2 py-2 font-semibold">Avg turnaround</th>
-                        <th className="py-2 pl-2 font-semibold">Hours saved</th>
+                        <th className="whitespace-nowrap px-2 py-2 font-semibold">Avg worked</th>
+                        <th className="whitespace-nowrap px-2 py-2 font-semibold">Avg turnaround</th>
+                        <th className="whitespace-nowrap py-2 pl-2 font-semibold">Hours saved</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1129,10 +1129,11 @@ export function AthletePerformanceClient() {
               )}
             </section>
 
+            <div className="grid gap-3 lg:grid-cols-2">
             <section className="flex flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.02]">
               <h2 className="perf-card-head px-5 py-3.5 text-lg font-semibold text-white">Deadline performance</h2>
-              <div className="flex flex-1 items-center justify-between gap-4 px-5 py-5">
-                <dl className="min-w-0 flex-1 space-y-4">
+              <div className="flex flex-1 flex-wrap items-center justify-between gap-5 px-5 py-5">
+                <dl className="min-w-[14rem] flex-1 space-y-4">
                   <MetricLine
                     label="Total deadlines"
                     value={selected.deadlinesMet + selected.deadlinesBeaten + selected.deadlinesMissed}
@@ -1177,8 +1178,8 @@ export function AthletePerformanceClient() {
 
             <section className="flex flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.02]">
               <h2 className="perf-card-head px-5 py-3.5 text-lg font-semibold text-white">Daily log performance</h2>
-              <div className="flex flex-1 items-center justify-between gap-4 px-5 py-5">
-                <dl className="min-w-0 flex-1 space-y-4">
+              <div className="flex flex-1 flex-wrap items-center justify-between gap-5 px-5 py-5">
+                <dl className="min-w-[14rem] flex-1 space-y-4">
                   <MetricLine
                     label="Submitted sessions"
                     value={submitted}
@@ -1212,6 +1213,7 @@ export function AthletePerformanceClient() {
                 <Ring value={selected.logCompliance} caption="Compliance" />
               </div>
             </section>
+            </div>
           </div>
 
           <section className="rounded-2xl border border-white/[0.08] bg-white/[0.02] px-5 py-4">

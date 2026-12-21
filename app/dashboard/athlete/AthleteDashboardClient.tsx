@@ -116,14 +116,14 @@ function statusClass(status: string) {
 
 function ComplianceRing({ percent }: { percent: number | null }) {
   const value = Math.max(0, Math.min(100, percent ?? 0));
-  const size = 128;
-  const stroke = 10;
+  const size = 112;
+  const stroke = 9;
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   const dash = (value / 100) * circumference;
   return (
     <div
-      className="relative h-32 w-32 shrink-0"
+      className="relative h-28 w-28 shrink-0"
       aria-label={percent == null ? "No daily logs yet" : `${percent}% compliance`}
     >
       <svg viewBox={`0 0 ${size} ${size}`} className="h-full w-full -rotate-90">
@@ -141,7 +141,7 @@ function ComplianceRing({ percent }: { percent: number | null }) {
       </svg>
       <div className="absolute inset-[10px] grid place-items-center text-center">
         <div>
-          <p className="text-2xl font-semibold leading-none text-white">{percent == null ? "—" : `${percent}%`}</p>
+          <p className="text-xl font-semibold leading-none text-white">{percent == null ? "—" : `${percent}%`}</p>
           <p className="mt-1 text-xs leading-none text-slate-400">Compliance</p>
         </div>
       </div>
@@ -232,7 +232,7 @@ export function AthleteDashboardClient() {
                     <p className="mt-0.5 text-base text-slate-300">{activePack.stageLabel}</p>
                   </div>
                 </div>
-                <div className="grid shrink-0 gap-3 border-white/[0.1] sm:min-w-[12.5rem] sm:border-l sm:pl-5 sm:text-right">
+                <div className="grid shrink-0 gap-3 border-white/25 sm:min-w-[12.5rem] sm:border-l sm:pl-5 sm:text-right">
                   <div>
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Deadline</p>
                     <p className="mt-1 whitespace-nowrap text-base font-medium text-white">{formatDeadline(activePack.dueAt)}</p>
@@ -300,7 +300,7 @@ export function AthleteDashboardClient() {
 
       <section>
         <h2 className="text-lg font-semibold text-white">Hours & earnings</h2>
-        <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5">
+        <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
           <article className="card-tool rounded-2xl p-4">
             <p className="text-base font-semibold text-white">Monthly capacity</p>
             <div className="mt-3 flex items-end justify-between gap-3">
@@ -366,7 +366,7 @@ export function AthleteDashboardClient() {
         </div>
       </section>
 
-      <div className="grid grid-cols-1 items-stretch gap-3 xl:grid-cols-[minmax(0,1.45fr)_minmax(14rem,0.85fr)_minmax(14rem,0.85fr)]">
+      <div className="grid grid-cols-1 items-stretch gap-3 xl:grid-cols-[minmax(24rem,1.7fr)_minmax(12rem,0.72fr)_minmax(12rem,0.72fr)]">
         <section className="card-tool rounded-2xl p-4">
           <h2 className="text-lg font-semibold text-white">My production performance</h2>
           <div className="mt-3 grid gap-3 lg:grid-cols-[15.5rem_minmax(0,1fr)]">
@@ -378,7 +378,7 @@ export function AthleteDashboardClient() {
             </div>
             <div className="min-w-0 overflow-hidden rounded-2xl ring-1 ring-white/[0.06]">
               <p className="perf-card-head px-4 py-3 text-base font-semibold text-white">Daily log performance</p>
-              <div className="flex items-center justify-between gap-4 px-4 py-3">
+              <div className="flex flex-col items-stretch gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <dl className="min-w-0 flex-1 text-sm text-slate-300">
                   <div className="flex items-baseline justify-between gap-6 border-b border-white/[0.08] py-2.5">
                     <dt className="whitespace-nowrap">Submitted logs</dt>
