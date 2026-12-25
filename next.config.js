@@ -9,6 +9,18 @@ const nextConfig = {
       },
     ];
   },
+  async rewrites() {
+    return [
+      {
+        source: "/presentations/2027-roadmap",
+        destination: "/presentations/2027-roadmap/index.html",
+      },
+      {
+        source: "/presentations/2027-roadmap/",
+        destination: "/presentations/2027-roadmap/index.html",
+      },
+    ];
+  },
 };
 
 module.exports = nextConfig;
