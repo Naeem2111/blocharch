@@ -4,16 +4,16 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Blocharch 2027 · Console programme</title>
-  <link rel="icon" href="brand/favicon-192.png" />
+  <link rel="icon" href="brand/favicon.png" />
   <style>
     :root {
-      --bg: #07080c;
-      --panel: #0c0f16;
-      --line: rgba(148, 163, 184, 0.18);
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --cyan: #22d3ee;
-      --cyan-dim: #0891b2;
+      --bg: #05050a;
+      --panel: #0a0a12;
+      --line: rgba(255, 255, 255, 0.12);
+      --text: #ffffff;
+      --muted: #b7b7c7;
+      --brand: #0000dc;
+      --brand-text: #8f9bff;
       --white: #ffffff;
     }
     * { box-sizing: border-box; }
@@ -42,16 +42,24 @@
       overflow: auto;
       background: var(--panel);
       border: 1px solid var(--line);
-      padding: 36px 48px 28px;
+      padding: 28px 48px 24px;
       position: relative;
     }
     .slide.active { display: flex; flex-direction: column; }
+    .slide-brand {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 0 0 18px;
+    }
+    .slide-brand img { height: 28px; width: auto; }
+    .slide-brand span { color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
     .kicker {
-      color: var(--cyan);
+      color: var(--brand-text);
       font-size: 13px;
       letter-spacing: 0.16em;
       text-transform: uppercase;
-      margin: 0 0 18px;
+      margin: 0 0 14px;
     }
     h1, h2 {
       margin: 0 0 28px;
@@ -62,17 +70,31 @@
     h1 { font-size: clamp(36px, 5vw, 58px); max-width: 16ch; }
     h2 { font-size: clamp(26px, 3.1vw, 36px); max-width: 24ch; }
     .lead { color: var(--muted); font-size: 20px; max-width: 42ch; line-height: 1.45; }
-    .logo { height: 56px; width: auto; }
-    .cover-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 48px; }
+    .logo { height: 72px; width: auto; }
+    .cover-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; }
+    .cover-grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 28px; align-items: center; }
+    .cover-cube { width: min(280px, 100%); height: auto; justify-self: end; }
     .tag { color: var(--muted); font-size: 14px; }
     .big {
       font-size: clamp(64px, 9vw, 104px);
       font-weight: 700;
       letter-spacing: -0.05em;
-      color: var(--cyan);
+      color: var(--white);
       line-height: 0.95;
     }
+    .ask-lockup {
+      margin-top: 28px;
+      background: var(--brand);
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .ask-lockup img { height: 54px; width: auto; }
+    .ask-lockup p { margin: 0; color: #ffffff; font-size: 16px; }
     .row { display: flex; gap: 28px; flex-wrap: wrap; }
+    .price-row { display: grid; grid-template-columns: 1.4fr repeat(3, 0.7fr); gap: 28px; align-items: end; margin-top: 8px; }
     .stat { min-width: 160px; }
     .stat b { display: block; font-size: 32px; letter-spacing: -0.03em; }
     .stat span { color: var(--muted); font-size: 14px; }
@@ -89,14 +111,14 @@
     .bar-row { display: grid; grid-template-columns: 92px 1fr 88px; gap: 12px; align-items: center; }
     .bar-row span { color: var(--muted); font-size: 13px; }
     .track { height: 14px; background: rgba(148,163,184,0.12); }
-    .fill { height: 100%; background: var(--cyan-dim); }
-    .fill.hot { background: var(--cyan); }
+    .fill { height: 100%; background: #2a2aff; }
+    .fill.hot { background: var(--brand); }
     table { width: 100%; border-collapse: collapse; font-size: 15px; }
     th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
     th { color: var(--muted); font-weight: 600; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
     td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
     .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-    .step { border-top: 3px solid var(--cyan); padding-top: 14px; }
+    .step { border-top: 3px solid var(--brand); padding-top: 14px; }
     .step b { display: block; margin-bottom: 8px; }
     .step p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.4; }
     .footer-slide {
@@ -138,7 +160,8 @@
     .notes.open { display: block; }
     @media (max-width: 800px) {
       .slide { padding: 28px 22px; min-height: auto; }
-      .grid-2, .grid-4, .flow { grid-template-columns: 1fr; }
+      .grid-2, .grid-4, .flow, .cover-grid, .price-row { grid-template-columns: 1fr; }
+      .cover-cube { justify-self: start; width: 180px; }
       h1, h2 { max-width: none; }
     }
   </style>
@@ -148,16 +171,22 @@
     <div class="stage">
       <section class="slide active" data-notes="Open with the decision, not the history. Ask Jethro to approve Scale 2027 at R200,000, paid only when each monthly milestone is accepted. Nothing is due upfront.">
         <div class="cover-top">
-          <img class="logo" src="brand/blocharch-logo-dark.png" alt="Blocharch" />
-          <div class="tag">Your Vision. Our Expertise.</div>
+          <img class="logo" src="brand/logo-white.png" alt="Blocharch. Your Vision. Our Expertise." />
+          <div class="tag">2027 console programme</div>
         </div>
-        <p class="kicker">2027 console programme</p>
-        <h1>Approve R200,000 for 2027, paid only when each milestone lands.</h1>
-        <p class="lead">The console already runs Blocharch. Next year adds Grok bots, mobile apps, self-serve dashboard change, scheduled sourcing, and white-label. AI delivery is why the year can sit at this price.</p>
-        <div class="footer-slide"><span>Prepared for Jethro</span><span>01</span></div>
+        <div class="cover-grid">
+          <div>
+            <p class="kicker">Prepared for Jethro</p>
+            <h1>Approve R200,000 for 2027, paid only when each milestone lands.</h1>
+            <p class="lead">The console already runs Blocharch. Next year adds Grok bots, mobile apps, self-serve dashboard change, scheduled sourcing, and white-label. AI delivery is why the year can sit at this price.</p>
+          </div>
+          <img class="cover-cube" src="brand/cube.png" alt="Blocharch cube" />
+        </div>
+        <div class="footer-slide"><span>Your Vision. Our Expertise.</span><span>01</span></div>
       </section>
 
       <section class="slide" data-notes="The firm already has the operating system. 2027 is not a rebuild. It is the layer that removes the remaining manual work.">
+        <div class="slide-brand"><img src="brand/logo-white.png" alt="Blocharch" /><span>2027 programme</span></div>
         <p class="kicker">Where we start</p>
         <h2>The console already runs marketing, athletes, clients, and private work.</h2>
         <div class="grid-4">
@@ -170,6 +199,7 @@
       </section>
 
       <section class="slide" data-notes="Name the remaining manual jobs. Scrapers still run offline. Content is Master Artwork only. Athletes and clients are on desktop web. Dashboard changes still go through a developer.">
+        <div class="slide-brand"><img src="brand/logo-white.png" alt="Blocharch" /><span>2027 programme</span></div>
         <p class="kicker">The gap</p>
         <h2>The remaining work still depends on a person at a laptop.</h2>
         <div class="grid-2">
@@ -182,6 +212,7 @@
       </section>
 
       <section class="slide" data-notes="This is the 2027 thesis in one line. Keep the console as the system of record. Put AI on the repeat work. Put people on phones. Let Jethro change presentation without a developer.">
+        <div class="slide-brand"><img src="brand/logo-white.png" alt="Blocharch" /><span>2027 programme</span></div>
         <p class="kicker">2027 thesis</p>
         <h2>Keep the console. Put Grok on the repeat work. Put people on mobile.</h2>
         <div class="flow">
@@ -194,6 +225,7 @@
       </section>
 
       <section class="slide" data-notes="Walk the eight requested items quickly. Do not read every line. Point at white-label as the commercial prize and mobile as the daily habit.">
+        <div class="slide-brand"><img src="brand/logo-white.png" alt="Blocharch" /><span>2027 programme</span></div>
         <p class="kicker">Requested work</p>
         <h2>Eight workstreams cover the brief Jethro already set.</h2>
         <table>
@@ -212,6 +244,7 @@
       </section>
 
       <section class="slide" data-notes="These six items are why Scale is the recommended package. Without hardening and unification, mobile and white-label pay for the same bugs twice.">
+        <div class="slide-brand"><img src="brand/logo-white.png" alt="Blocharch" /><span>2027 programme</span></div>
         <p class="kicker">Recommended additions</p>
         <h2>Six additions stop 2027 paying twice for the same problems.</h2>
         <div class="grid-2">
@@ -226,6 +259,7 @@
       </section>
 
       <section class="slide" data-notes="Show the year as four beats. Q1 pays back immediately through sourcing. Q4 is the licensing bet.">
+        <div class="slide-brand"><img src="brand/logo-white.png" alt="Blocharch" /><span>2027 programme</span></div>
         <p class="kicker">Year plan</p>
         <h2>2027 ships in four quarters, athletes first and white-label last.</h2>
         <div class="flow">
@@ -238,9 +272,10 @@
       </section>
 
       <section class="slide" data-notes="This is the price slide. One number. AI is the reason the year is R200,000 rather than a traditional agency build. Do not mention the internal marketing write-off.">
+        <div class="slide-brand"><img src="brand/logo-white.png" alt="Blocharch" /><span>2027 programme</span></div>
         <p class="kicker">Investment</p>
         <h2>AI delivery puts the full 2027 programme at R200,000.</h2>
-        <div class="row" style="align-items:end; gap:48px;">
+        <div class="price-row">
           <div>
             <div class="big">R200,000</div>
             <p class="lead">Scale 2027. Twelve deliverables. All figures in rand.</p>
@@ -253,6 +288,7 @@
       </section>
 
       <section class="slide" data-notes="Explain the payment rule in one sentence: we invoice after Jethro accepts that month's milestone. If a milestone slips, the invoice slips with it. No deposit, no catch-up lump unless two accepted milestones land in the same month.">
+        <div class="slide-brand"><img src="brand/logo-white.png" alt="Blocharch" /><span>2027 programme</span></div>
         <p class="kicker">How payment works</p>
         <h2>Each month is invoiced only after that milestone is accepted.</h2>
         <div class="flow">
@@ -265,6 +301,7 @@
       </section>
 
       <section class="slide" data-notes="Show the monthly shape. Heavier months are the ones with a live product milestone. January is the lightest because it is kickoff and setup.">
+        <div class="slide-brand"><img src="brand/logo-white.png" alt="Blocharch" /><span>2027 programme</span></div>
         <p class="kicker">2027 monthly bake-in</p>
         <h2>The R200,000 sits in twelve milestone invoices, not one annual bill.</h2>
         <div class="bars" aria-label="Monthly milestone amounts in rand">
@@ -281,10 +318,11 @@
           <div class="bar-row"><span>Nov</span><div class="track"><div class="fill" style="width:80%"></div></div><span>R16,000</span></div>
           <div class="bar-row"><span>Dec</span><div class="track"><div class="fill" style="width:60%"></div></div><span>R12,000</span></div>
         </div>
-        <div class="footer-slide"><span>Cyan marks the heavier delivery months</span><span>10</span></div>
+        <div class="footer-slide"><span>Blue marks the heavier delivery months</span><span>10</span></div>
       </section>
 
       <section class="slide" data-notes="If he asks for the exact acceptance lines, go to the appendix. On this slide, keep Q1 simple: scrapers live, first bots live.">
+        <div class="slide-brand"><img src="brand/logo-white.png" alt="Blocharch" /><span>2027 programme</span></div>
         <p class="kicker">Q1 acceptance</p>
         <h2>Q1 is paid as sourcing and the first bots go live.</h2>
         <table>
@@ -299,6 +337,7 @@
       </section>
 
       <section class="slide" data-notes="Athletes first. The daily log is the habit that proves mobile before clients see an app.">
+        <div class="slide-brand"><img src="brand/logo-white.png" alt="Blocharch" /><span>2027 programme</span></div>
         <p class="kicker">Q2 acceptance</p>
         <h2>Q2 is paid when athletes can run the day from a phone.</h2>
         <table>
@@ -313,6 +352,7 @@
       </section>
 
       <section class="slide" data-notes="This is the quarter Jethro feels personally: client app and the dashboard studio.">
+        <div class="slide-brand"><img src="brand/logo-white.png" alt="Blocharch" /><span>2027 programme</span></div>
         <p class="kicker">Q3 acceptance</p>
         <h2>Q3 is paid when clients go mobile and Jethro can change the dashboard.</h2>
         <table>
@@ -327,6 +367,7 @@
       </section>
 
       <section class="slide" data-notes="White-label is last on purpose. Do not promise a second firm until branding and data isolation are accepted.">
+        <div class="slide-brand"><img src="brand/logo-white.png" alt="Blocharch" /><span>2027 programme</span></div>
         <p class="kicker">Q4 acceptance</p>
         <h2>Q4 is paid when a second firm can run the console as its own.</h2>
         <table>
@@ -341,6 +382,7 @@
       </section>
 
       <section class="slide" data-notes="Close on the decision. Ask for Scale 2027, January start, and named acceptance owners. Offer Operate only if he wants to drop the six additions.">
+        <div class="slide-brand"><img src="brand/logo-white.png" alt="Blocharch" /><span>2027 programme</span></div>
         <p class="kicker">The ask</p>
         <h2>Approve Scale 2027, start in January, and pay only on accepted milestones.</h2>
         <div class="row">
@@ -348,11 +390,16 @@
           <div class="stat"><b>R0</b><span>Upfront</span></div>
           <div class="stat"><b>12</b><span>Acceptance gates</span></div>
         </div>
-        <p class="lead" style="margin-top:28px;">If the six additions are not wanted, Operate 2027 is R145,000 on the same monthly rule, covering the eight requested workstreams only.</p>
-        <div class="footer-slide"><span>Blocharch · Your Vision. Our Expertise.</span><span>15</span></div>
+        <p class="lead" style="margin-top:22px;">If the six additions are not wanted, Operate 2027 is R145,000 on the same monthly rule, covering the eight requested workstreams only.</p>
+        <div class="ask-lockup">
+          <img src="brand/logo-on-blue.png" alt="Blocharch" />
+          <p>Your Vision. Our Expertise.</p>
+        </div>
+        <div class="footer-slide"><span>Blocharch</span><span>15</span></div>
       </section>
 
       <section class="slide" data-notes="Appendix. Use only if he asks for the full month-by-month ledger or running costs.">
+        <div class="slide-brand"><img src="brand/logo-white.png" alt="Blocharch" /><span>2027 programme</span></div>
         <p class="kicker">Appendix</p>
         <h2>The full milestone ledger adds to R200,000.</h2>
         <table>
