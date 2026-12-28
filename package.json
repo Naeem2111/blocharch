@@ -16,6 +16,7 @@
     "db:seed": "node prisma/seed.mjs",
     "db:seed:private": "node prisma/seed-private.mjs",
     "db:seed:demo": "node prisma/seed-demo.mjs",
+    "db:reset:demo": "node scripts/reset-demo.mjs",
     "db:unseed:demo": "node scripts/unseed-demo.mjs --confirm",
     "geocode:architects": "node scripts/geocode-architects.mjs",
     "geocode:architects:all": "node scripts/apply-geocache-to-db.mjs && node scripts/geocode-architects.mjs --all",

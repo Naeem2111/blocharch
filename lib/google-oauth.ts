@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { isDemoMode } from "@/lib/demo-mode";
 
 export const GOOGLE_OAUTH_SCOPES = [
   "https://www.googleapis.com/auth/calendar",
@@ -18,6 +19,7 @@ export function googleOAuthRedirectUri(request: NextRequest): string {
 }
 
 export function googleOAuthStartUrl(redirectUri: string, state: string): string | null {
+  if (isDemoMode()) return null;
   const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
   if (!clientId) return null;
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
@@ -32,6 +34,7 @@ export function googleOAuthStartUrl(redirectUri: string, state: string): string 
 }
 
 export async function exchangeGoogleAuthCode(code: string, redirectUri: string) {
+  if (isDemoMode()) throw new Error("Google connections are turned off on the demo site.");
   const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
   if (!clientId || !clientSecret) {

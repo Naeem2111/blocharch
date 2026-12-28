@@ -8,6 +8,8 @@
  * "Blocharch Clients" folder is created in that Google account's Drive.
  */
 
+import { isDemoMode } from "@/lib/demo-mode";
+
 const DRIVE_SCOPE_HINT = "https://www.googleapis.com/auth/drive";
 const FOLDER_MIME = "application/vnd.google-apps.folder";
 const ROOT_FOLDER_NAME = "Blocharch Clients";
@@ -26,6 +28,7 @@ let cachedAccessToken: TokenCache | null = null;
 let cachedRootFolderId: string | null = null;
 
 export function isGoogleDriveConfigured(): boolean {
+  if (isDemoMode()) return false;
   return Boolean(
     process.env.GOOGLE_CLIENT_ID?.trim() &&
       process.env.GOOGLE_CLIENT_SECRET?.trim() &&
@@ -34,6 +37,7 @@ export function isGoogleDriveConfigured(): boolean {
 }
 
 function oauthConfig() {
+  if (isDemoMode()) return null;
   const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
   const refreshToken = process.env.GOOGLE_REFRESH_TOKEN?.trim();

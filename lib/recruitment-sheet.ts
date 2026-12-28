@@ -1,4 +1,6 @@
 import { googleAccessToken, isGoogleDriveConfigured } from "@/lib/google-drive";
+import { isDemoMode } from "@/lib/demo-mode";
+import { prisma } from "@/lib/prisma";
 
 const DEFAULT_SHEET_ID = "1VQwMTTruINqDtrViRcd3bjx0cxJhRnlmxFmM-AKowww";
 const DEFAULT_SHEET_GID = 838227526;
@@ -125,7 +127,32 @@ async function readViaCsv(): Promise<string[][]> {
   return parseCsv(text);
 }
 
+/** Demo site: list the sample applications stored in the demo database. */
+async function listDemoApplicants(): Promise<RecruitApplicant[]> {
+  const rows = await prisma.recruitmentApplication.findMany({
+    where: { archivedAt: null },
+    orderBy: { submittedAt: "desc" },
+  });
+  return rows.map((row, index) => ({
+    rowNumber: index + 2,
+    submittedAt: row.submittedAt?.toISOString().slice(0, 10) ?? "",
+    fullName: row.fullName,
+    email: row.email ?? "",
+    emailAlt: "",
+    phone: row.phoneRaw ?? "",
+    city: row.location ?? "",
+    years: row.experienceYears ? String(row.experienceYears) : "",
+    fullTime: row.availabilitySubmitted ?? "",
+    experience: row.experienceRaw ?? "",
+    kit: row.software.join(", "),
+    position: row.services ?? "",
+    portfolioUrl: "",
+    cvUrl: "",
+  }));
+}
+
 export async function listRecruitApplicants(): Promise<RecruitApplicant[]> {
+  if (isDemoMode()) return listDemoApplicants();
   const grid = (await readViaApi()) ?? (await readViaCsv());
   return grid
     .slice(1)

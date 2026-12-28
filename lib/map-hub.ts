@@ -1,3 +1,5 @@
+import { isDemoMode } from "@/lib/demo-mode";
+
 /**
  * Icon Architects studio — 5 Plato Place, 72–74 St Dionis Road, London SW6 4TU.
  * Used when the hub row has no latitude/longitude in the DB yet (see Nominatim: Plato Place SW6).
@@ -54,6 +56,11 @@ export function resolveMapHub(rows: MapAnchorRow[]): MapHubAnchor | null {
 
   for (const r of rows) {
     if (DEFAULT_HUB_NAME.test(r.name.trim())) return toAnchor(r);
+  }
+
+  if (isDemoMode()) {
+    const sample = rows.find((r) => r.latitude != null && r.longitude != null);
+    if (sample) return toAnchor(sample);
   }
 
   return null;
