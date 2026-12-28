@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { verifySessionToken, type SessionRole } from "@/lib/session-token";
+import { isDemoMode } from "@/lib/demo-mode";
 import {
   canAccessModule,
   canAccessOpsApiPath,
@@ -47,6 +48,7 @@ export async function middleware(request: NextRequest) {
   const apiKey = request.headers.get("x-api-key") || request.nextUrl.searchParams.get("apiKey");
   const n8nAuthorized =
     isN8nPath &&
+    !isDemoMode() &&
     process.env.N8N_API_KEY &&
     apiKey &&
     apiKey === process.env.N8N_API_KEY;

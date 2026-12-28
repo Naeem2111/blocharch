@@ -245,7 +245,7 @@ export function TalentPoolClient() {
   const statusLabel =
     status === "all_active" ? "All active" : status === "all" ? "All statuses" : recruitmentStatusLabel(status);
   const syncLabel =
-    sync?.status === "connected" ? "Google Sheets connected" : sync?.status === "syncing" ? "Syncing" : sync?.status === "failed" ? "Sync failed" : "Google Sheets not connected";
+    sync?.status === "demo" ? "Demo sample applications" : sync?.status === "connected" ? "Google Sheets connected" : sync?.status === "syncing" ? "Syncing" : sync?.status === "failed" ? "Sync failed" : "Google Sheets not connected";
 
   return (
     <div className="talent-pool space-y-5">
@@ -263,8 +263,12 @@ export function TalentPoolClient() {
           <span className="inline-flex items-center gap-2">
             <span className={`h-2 w-2 rounded-full ${sync?.status === "failed" ? "bg-red-400" : "bg-emerald-400"}`} />
             {syncLabel}
-            <span className="text-slate-500">|</span>
-            {relativeSync(sync?.lastSuccessAt ?? null)}
+            {sync?.status === "demo" ? null : (
+              <>
+                <span className="text-slate-500">|</span>
+                {relativeSync(sync?.lastSuccessAt ?? null)}
+              </>
+            )}
           </span>
           <button
             type="button"

@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { loadArchitects } from "@/lib/architects";
 import { loadTemplates, applyTemplate } from "@/lib/templates";
 import { getOrCreateLead, updateLead } from "@/lib/leads";
+import { isDemoMode } from "@/lib/demo-mode";
 
 function slugFromUrl(url: string): string {
   const m = url.match(/\/practice\/([^/]+)\/?$/);
@@ -13,7 +14,8 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
   const practiceUrls = (body.practiceUrls || body.urls || []) as string[];
   const templateId = (body.templateId || "intro") as string;
-  const webhookUrl = process.env.N8N_WEBHOOK_URL || body.webhookUrl;
+  // The demo site records outreach locally and never calls a live webhook.
+  const webhookUrl = isDemoMode() ? "" : process.env.N8N_WEBHOOK_URL || body.webhookUrl;
   const markAsContacted = body.markAsContacted !== false;
 
   const architects = await loadArchitects();

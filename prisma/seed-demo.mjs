@@ -1,26 +1,12 @@
 /**
- * End-to-end demo tour seed (idempotent, additive).
+ * Demo sample-data seed (idempotent, additive).
  *
- * Fills empty product surfaces without wiping the directory or mutating
- * live clients such as Icon Architects / Simon & Meghan.
+ * To replace everything on the Neon `demo` branch with sample data, use
+ * `npm run db:reset:demo -- --confirm` (see docs/DEMO_DATABASE.md).
  *
- * Prefer the isolated Neon `demo` branch (see docs/DEMO_DATABASE.md):
- *
- *   # PowerShell
- *   Get-Content .env.demo | ForEach-Object { if ($_ -match '^([^#=]+)=(.*)$') { Set-Item "Env:$($Matches[1])" $Matches[2] } }
- *   npm run db:seed:demo
- *
- * Or:
- *   BLOCHARCH_DEMO_MODE=1 DATABASE_URL=… npm run db:seed:demo
- *
- * Refuses to run unless BLOCHARCH_DEMO_MODE is set (or --force).
- *
- * Logins
- *   blocharch / blocharch   admin
- *   manager01 / manager01   manager
- *   sales01   / sales01     sales
- *   athlete01 / athlete01   athlete (Maya Reed)
- *   athlete02 / athlete02   athlete (Liam Nkosi)
+ * This command only adds missing sample rows. It runs against a local
+ * database, or against a remote DATABASE_URL that Neon confirms is the
+ * `demo` branch.
  *
  * Portals
  *   /clients/harbour-studio
@@ -30,32 +16,15 @@
 import { PrismaClient } from "@prisma/client";
 import crypto from "node:crypto";
 import { randomBytes, scryptSync } from "node:crypto";
+import { pathToFileURL } from "node:url";
 
-function assertDemoSeedAllowed() {
-  const flag = String(process.env.BLOCHARCH_DEMO_MODE || "").trim().toLowerCase();
-  const allowed = flag === "1" || flag === "true" || flag === "yes";
-  const forced = process.argv.includes("--force");
-  if (!allowed && !forced) {
-    console.error(
-      "Refusing to seed demo content: BLOCHARCH_DEMO_MODE is not set.\n" +
-        "Point DATABASE_URL at the Neon `demo` branch, set BLOCHARCH_DEMO_MODE=1\n" +
-        "(see .env.demo / docs/DEMO_DATABASE.md), or pass --force to override.",
-    );
-    process.exit(1);
-  }
-  if (forced && !allowed) {
-    console.warn("WARNING: seeding with --force while BLOCHARCH_DEMO_MODE is unset.");
-  }
-}
-
-assertDemoSeedAllowed();
-
-const prisma = new PrismaClient();
+let prisma;
 
 const MARKER_KEY = "demo_tour_seed";
 const HARBOUR_SLUG = "harbour-studio";
 const WRIGHT_SLUG = "wright-cole";
 const KLOOF_SLUG = "kloof-house";
+const LOG_DAYS = 20;
 
 const PLANNER_COLUMNS = [
   { title: "General", color: "#64748b", sortOrder: 0, linkedLabelName: null },
@@ -78,8 +47,24 @@ function hashPasswordScrypt(plain) {
   return `scrypt$${salt.toString("base64")}$${hash.toString("base64")}`;
 }
 
+// Sample dates were written around 19 Sep 2026. Shift them so that day is today.
+const SAMPLE_ANCHOR = Date.UTC(2026, 8, 19);
+const NOW = new Date();
+const TODAY = new Date(Date.UTC(NOW.getUTCFullYear(), NOW.getUTCMonth(), NOW.getUTCDate()));
+const DATE_SHIFT_MS = TODAY.getTime() - SAMPLE_ANCHOR;
+
 function utcDate(y, m, d) {
-  return new Date(Date.UTC(y, m - 1, d));
+  return new Date(Date.UTC(y, m - 1, d) + DATE_SHIFT_MS);
+}
+
+function atHour(date, hour) {
+  const next = new Date(date);
+  next.setUTCHours(hour, 0, 0, 0);
+  return next;
+}
+
+function generatePassword() {
+  return randomBytes(12).toString("base64url");
 }
 
 function addDays(date, days) {
@@ -136,7 +121,7 @@ async function ensureAthlete(user, { fullName, athleteCode, email }) {
       fullName,
       athleteCode,
       email,
-      blocharchStartDate: utcDate(2025, 3, 1),
+      blocharchStartDate: recentWeekdays(LOG_DAYS, addDays(TODAY, -1))[0],
       baseMonthlyPayZar: 22000,
       monthlyHourCap: 160,
       overtimeRateZar: 200,
@@ -232,12 +217,18 @@ async function ensureAssignment(projectId, athleteId, isPrimary) {
   });
 }
 
-async function seedUsersAndAthletes() {
-  const admin = await ensureUser("blocharch", "blocharch", "admin");
-  const manager = await ensureUser("manager01", "manager01", "manager");
-  const sales = await ensureUser("sales01", "sales01", "sales");
-  const athleteUser1 = await ensureUser("athlete01", "athlete01", "user");
-  const athleteUser2 = await ensureUser("athlete02", "athlete02", "user");
+async function seedUsersAndAthletes({ adminUsername, adminPassword, athletePassword }) {
+  const logins = [];
+  const create = async (username, password, role) => {
+    const existing = await prisma.user.findUnique({ where: { username } });
+    const user = await ensureUser(username, password, role);
+    logins.push({ role, username, password: existing ? "(unchanged)" : password });
+    return user;
+  };
+
+  const admin = await create(adminUsername, adminPassword, "admin");
+  const athleteUser1 = await create("athlete01", athletePassword, "user");
+  const athleteUser2 = await create("athlete02", athletePassword, "user");
 
   const maya = await ensureAthlete(athleteUser1, {
     fullName: "Maya Reed",
@@ -250,7 +241,14 @@ async function seedUsersAndAthletes() {
     email: "liam.nkosi@example.com",
   });
 
-  return { admin, manager, sales, maya, liam };
+  // The admin's own athlete profile, so My dashboard has sample work too.
+  const lead = await ensureAthlete(admin, {
+    fullName: "Demo Admin",
+    athleteCode: "ATH-D0",
+    email: "demo.admin@example.com",
+  });
+
+  return { admin, maya, liam, lead, logins };
 }
 
 async function seedOpsClients(athletes) {
@@ -354,16 +352,17 @@ async function seedOpsClients(athletes) {
     wrightLead: wrightContacts[0] ?? null,
     maya: athletes.maya,
     liam: athletes.liam,
+    lead: athletes.lead,
   });
 
   await seedPipeline(harbour.id);
-  await seedSubmissions({ harbour, wright, projects, maya: athletes.maya, liam: athletes.liam });
+  await seedSubmissions({ harbour, wright, projects, maya: athletes.maya, liam: athletes.liam, lead: athletes.lead });
   await seedCheckInsAndNotifications({ projects, maya: athletes.maya, liam: athletes.liam });
 
   return { harbour, wright, projects };
 }
 
-async function seedOpsProjects({ harbour, wright, harbourLead, wrightLead, maya, liam }) {
+async function seedOpsProjects({ harbour, wright, harbourLead, wrightLead, maya, liam, lead }) {
   const specs = [
     {
       clientId: harbour.id,
@@ -412,9 +411,9 @@ async function seedOpsProjects({ harbour, wright, harbourLead, wrightLead, maya,
       stage: "survey_conversion",
       status: "completed",
       complexity: "low",
-      start: utcDate(2026, 6, 2),
-      due: utcDate(2026, 7, 18),
-      completed: utcDate(2026, 7, 15),
+      start: utcDate(2026, 8, 24),
+      due: utcDate(2026, 9, 12),
+      completed: utcDate(2026, 9, 9),
       progress: 100,
       quoted: 40,
       beatenDays: 3,
@@ -439,6 +438,81 @@ async function seedOpsProjects({ harbour, wright, harbourLead, wrightLead, maya,
       description: "New Wright & Cole pack — survey conversion underway.",
       deliverables: [{ label: "Point-cloud register", url: null }],
     },
+    {
+      clientId: wright.id,
+      athlete: maya,
+      lead: wrightLead,
+      name: "5 Kew Green mews",
+      projectNumber: "DEMO-2190",
+      address: "5 Kew Green, Richmond TW9 3AA",
+      stage: "existing_drawings",
+      status: "completed",
+      complexity: "medium",
+      start: utcDate(2026, 8, 24),
+      due: utcDate(2026, 9, 15),
+      completed: utcDate(2026, 9, 14),
+      progress: 100,
+      quoted: 36,
+      beatenDays: 1,
+      beatenMinutes: 24 * 60,
+      description: "Existing drawings issued a day ahead of the deadline.",
+      deliverables: [{ label: "Existing drawings", url: "https://www.blocharch.com/" }],
+    },
+    {
+      clientId: wright.id,
+      athlete: liam,
+      lead: wrightLead,
+      name: "18 Ham Common cottage",
+      projectNumber: "DEMO-2185",
+      address: "18 Ham Common, Richmond TW10 7HS",
+      stage: "planning_submission",
+      status: "completed",
+      complexity: "medium",
+      start: utcDate(2026, 8, 24),
+      due: utcDate(2026, 9, 8),
+      completed: utcDate(2026, 9, 10),
+      progress: 100,
+      quoted: 30,
+      description: "Planning submission completed after a late client revision.",
+      deliverables: [{ label: "Planning pack", url: "https://www.blocharch.com/" }],
+    },
+    {
+      clientId: harbour.id,
+      athlete: lead,
+      lead: harbourLead,
+      name: "3 Millwall Dock office",
+      projectNumber: "DEMO-1410",
+      address: "3 Millwall Dock, London E14 9TS",
+      stage: "existing_drawings",
+      status: "in_progress",
+      complexity: "medium",
+      start: utcDate(2026, 8, 31),
+      due: utcDate(2026, 9, 29),
+      progress: 45,
+      quoted: 40,
+      description: "Existing drawings for a dockside office refit.",
+      deliverables: [{ label: "Existing plans (WIP)", url: null }],
+    },
+    {
+      clientId: wright.id,
+      athlete: lead,
+      lead: wrightLead,
+      name: "12 Petersham Road house",
+      projectNumber: "DEMO-2195",
+      address: "12 Petersham Road, Richmond TW10 6UX",
+      stage: "proposed_drawings",
+      status: "completed",
+      complexity: "low",
+      start: utcDate(2026, 8, 24),
+      due: utcDate(2026, 9, 11),
+      completed: utcDate(2026, 9, 9),
+      progress: 100,
+      quoted: 24,
+      beatenDays: 2,
+      beatenMinutes: 2 * 24 * 60,
+      description: "Proposed drawings delivered two days early.",
+      deliverables: [{ label: "Proposed drawings", url: "https://www.blocharch.com/" }],
+    },
   ];
 
   const created = {};
@@ -458,10 +532,11 @@ async function seedOpsProjects({ harbour, wright, harbourLead, wrightLead, maya,
       currentStage: spec.stage,
       currentStatus: spec.status,
       startDate: spec.start,
-      dueDate: spec.due,
+      dueDate: atHour(spec.due, 15),
+      athleteDueDate: atHour(spec.due, 15),
       progressPercent: spec.progress,
       quotedHours: spec.quoted,
-      completedAt: spec.completed ?? null,
+      completedAt: spec.completed ? atHour(spec.completed, 15) : null,
       deadlineBeatenDays: spec.beatenDays ?? null,
       deadlineBeatenMinutes: spec.beatenMinutes ?? null,
       clientDescription: spec.description,
@@ -491,7 +566,7 @@ async function seedPipeline(harbourId) {
     {
       name: "36 Rotherhithe Street",
       address: "36 Rotherhithe Street, London SE16 5PP",
-      description: "Survey conversion after September coordination meeting.",
+      description: "Survey conversion after the next coordination meeting.",
       expectedStage: "survey_conversion",
       targetStartDate: utcDate(2026, 10, 6),
       targetDueDate: utcDate(2026, 10, 24),
@@ -509,7 +584,7 @@ async function seedPipeline(harbourId) {
     {
       name: "Limehouse Basin studio",
       address: "Limehouse Basin, London E14 8BT",
-      description: "Dates to be confirmed — holding slot for November.",
+      description: "Dates to be confirmed — holding slot for next month.",
       expectedStage: "survey_conversion",
       targetStartDate: null,
       targetDueDate: null,
@@ -528,81 +603,121 @@ async function seedPipeline(harbourId) {
   }
 }
 
-async function seedSubmissions({ harbour, wright, projects, maya, liam }) {
-  const days = recentWeekdays(12, utcDate(2026, 9, 18));
+async function seedSubmissions({ harbour, wright, projects, maya, liam, lead }) {
+  const days = recentWeekdays(LOG_DAYS, addDays(TODAY, -1));
   const harbourActive = projects["DEMO-1401"];
   const harbourTender = projects["DEMO-1402"];
   const wrightActive = projects["DEMO-2201"];
   if (!harbourActive || !harbourTender || !wrightActive) return;
 
+  const finished = (number) => projects[number];
+  const openOn = (project, day) => project && project.completedAt && day <= dateOnly(project.completedAt);
+
+  const plans = [
+    {
+      athlete: maya,
+      hours: 8,
+      note: "Narrow Street warehouse drawings.",
+      pick: (day, i) => {
+        if (openOn(finished("DEMO-1390"), day) && i % 2 === 0) return finished("DEMO-1390");
+        if (openOn(finished("DEMO-2190"), day) && i % 2 === 1) return finished("DEMO-2190");
+        return harbourActive;
+      },
+      backlogged: [6],
+    },
+    {
+      athlete: liam,
+      hours: 6.5,
+      note: "Tender pack and survey conversion.",
+      pick: (day, i) => {
+        if (openOn(finished("DEMO-2185"), day) && i % 2 === 0) return finished("DEMO-2185");
+        return i % 3 === 0 ? wrightActive : harbourTender;
+      },
+      backlogged: [3, 11, 15],
+    },
+    {
+      athlete: lead,
+      hours: 5,
+      note: "Review and coordination on sample packs.",
+      pick: (day) => (openOn(finished("DEMO-2195"), day) ? finished("DEMO-2195") : finished("DEMO-1410")),
+      backlogged: [9],
+    },
+  ];
+
+  const taskFor = {
+    survey_conversion: "plans",
+    existing_drawings: "sections",
+    proposed_drawings: "elevations",
+    planning_submission: "review_qa",
+    tender_construction_pack: "joinery_drawings",
+  };
+
   for (let i = 0; i < days.length; i++) {
     const day = days[i];
-    const mayaHours = 14;
-    const liamHours = 6.5;
-
-    const mayaSub = await prisma.opsDailySubmission.upsert({
-      where: { athleteId_submissionDate: { athleteId: maya.id, submissionDate: day } },
-      update: { totalHours: mayaHours, dailyNote: "Demo tour hours — Narrow Street.", lockedAt: addDays(day, 1) },
-      create: {
-        athleteId: maya.id,
-        submissionDate: day,
-        totalHours: mayaHours,
-        dailyNote: "Demo tour hours — Narrow Street warehouse.",
-        lockedAt: addDays(day, 1),
-      },
-    });
-    const existingMaya = await prisma.opsSubmissionLineItem.count({ where: { submissionId: mayaSub.id } });
-    if (existingMaya === 0) {
-      await prisma.opsSubmissionLineItem.create({
-        data: {
-          submissionId: mayaSub.id,
-          clientId: harbour.id,
-          projectId: harbourActive.id,
-          projectPhase: "proposed_drawings",
-          taskType: "elevations",
-          taskTypes: ["elevations", "plans"],
-          hoursWorked: mayaHours,
-          completionPercent: Math.min(62, 20 + i * 4),
-          urgencyStatus: i === days.length - 1 ? "critical" : "normal",
-          completedSummary: "Proposed elevations and window schedule.",
+    for (const plan of plans) {
+      const project = plan.pick(day, i);
+      if (!project) continue;
+      const late = plan.backlogged.includes(i);
+      const createdAt = atHour(late ? addDays(day, 1) : day, 16);
+      const sub = await prisma.opsDailySubmission.upsert({
+        where: { athleteId_submissionDate: { athleteId: plan.athlete.id, submissionDate: day } },
+        update: {},
+        create: {
+          athleteId: plan.athlete.id,
+          submissionDate: day,
+          totalHours: plan.hours,
+          dailyNote: plan.note,
+          isBackloggedSession: late,
+          lockedAt: addDays(day, 2),
+          createdAt,
         },
       });
-    } else {
-      await prisma.opsSubmissionLineItem.updateMany({
-        where: { submissionId: mayaSub.id, projectId: harbourActive.id },
-        data: { hoursWorked: mayaHours },
-      });
-    }
-
-    const liamSub = await prisma.opsDailySubmission.upsert({
-      where: { athleteId_submissionDate: { athleteId: liam.id, submissionDate: day } },
-      update: { totalHours: liamHours, lockedAt: addDays(day, 1) },
-      create: {
-        athleteId: liam.id,
-        submissionDate: day,
-        totalHours: liamHours,
-        dailyNote: i % 2 === 0 ? "Tender pack joinery markups." : "Coach House survey conversion.",
-        lockedAt: addDays(day, 1),
-      },
-    });
-    const existingLiam = await prisma.opsSubmissionLineItem.count({ where: { submissionId: liamSub.id } });
-    if (existingLiam === 0) {
-      const useWright = i % 3 === 0;
+      const existing = await prisma.opsSubmissionLineItem.count({ where: { submissionId: sub.id } });
+      if (existing > 0) continue;
+      const task = taskFor[project.currentStage] ?? "plans";
+      const target = project.progressPercent ?? 50;
       await prisma.opsSubmissionLineItem.create({
         data: {
-          submissionId: liamSub.id,
-          clientId: useWright ? wright.id : harbour.id,
-          projectId: useWright ? wrightActive.id : harbourTender.id,
-          projectPhase: useWright ? "survey_conversion" : "tender_construction_pack",
-          taskType: useWright ? "plans" : "joinery_drawings",
-          taskTypes: useWright ? ["plans"] : ["joinery_drawings"],
-          hoursWorked: liamHours,
-          completionPercent: useWright ? 28 : 88,
-          urgencyStatus: "normal",
-          completedSummary: useWright ? "Survey traces." : "Joinery details for tender.",
+          submissionId: sub.id,
+          clientId: project.clientId === wright.id ? wright.id : harbour.id,
+          projectId: project.id,
+          projectPhase: project.currentStage,
+          taskType: task,
+          taskTypes: [task],
+          hoursWorked: plan.hours,
+          completionPercent: Math.min(target, Math.max(10, Math.round((target * (i + 1)) / days.length))),
+          urgencyStatus: project.id === harbourActive.id && i === days.length - 1 ? "critical" : "normal",
+          completedSummary: `Progress on ${project.name}.`,
+          createdAt,
         },
       });
     }
+  }
+
+  // Keep quotes close to the logged hours so pack performance reads realistically.
+  const quoteFactor = {
+    "DEMO-1390": 1.15,
+    "DEMO-2190": 1.1,
+    "DEMO-2185": 0.9,
+    "DEMO-2195": 1.2,
+    "DEMO-1401": 1.6,
+    "DEMO-1402": 1.15,
+    "DEMO-2201": 3,
+    "DEMO-1410": 2.2,
+  };
+  for (const [number, factor] of Object.entries(quoteFactor)) {
+    const project = projects[number];
+    if (!project) continue;
+    const logged = await prisma.opsSubmissionLineItem.aggregate({
+      where: { projectId: project.id },
+      _sum: { hoursWorked: true },
+    });
+    const hours = Number(logged._sum.hoursWorked ?? 0);
+    if (hours <= 0) continue;
+    await prisma.opsProject.update({
+      where: { id: project.id },
+      data: { quotedHours: Math.round(hours * factor) },
+    });
   }
 }
 
@@ -774,8 +889,8 @@ async function seedPrivate({ maya }) {
   if (!client) {
     client = await prisma.privateClient.create({
       data: {
-        name: "Simon & Meghan Whitfield",
-        contactEmail: "simon.whitfield@example.com",
+        name: "Daniel & Ruth Whitfield",
+        contactEmail: "daniel.whitfield@example.com",
         contactPhone: "+27 82 000 0100",
         slug: KLOOF_SLUG,
         portalEnabled: true,
@@ -936,6 +1051,121 @@ async function seedPrivate({ maya }) {
   }
 }
 
+const SAMPLE_PRACTICES = [
+  ["Northbank Architects", "architecture_firm", "Amelia Hart", "12 Bankside, London SE1 9TG", 51.5075, -0.0985],
+  ["Linden Row Studio", "architecture_firm", "Oliver Grant", "40 Linden Gardens, London W2 4EU", 51.5112, -0.1998],
+  ["Fenwick & Moss", "architecture_firm", "Clara Fenwick", "8 Clerkenwell Green, London EC1R 0DP", 51.5229, -0.1058],
+  ["Quayside Design Office", "architecture_firm", "Jonah Price", "21 Wapping Wall, London E1W 3SG", 51.5066, -0.0497],
+  ["Ashgrove Practice", "architecture_firm", "Nadia Shah", "5 Ashgrove Road, London NW2 3AD", 51.5512, -0.2101],
+  ["Holloway Atelier", "architecture_firm", "Ben Carter", "110 Holloway Road, London N7 8JE", 51.5478, -0.1052],
+  ["Meridian Works", "architecture_firm", "Isla Moore", "3 Greenwich Church Street, London SE10 9BJ", 51.4816, -0.0106],
+  ["Copperleaf Architects", "architecture_firm", "Samir Patel", "17 Battersea Park Road, London SW11 4NG", 51.4781, -0.1502],
+  ["Elmstead Studio", "architecture_firm", "Grace Ellis", "9 Richmond Hill, Richmond TW10 6QX", 51.4551, -0.2985],
+  ["Bramble & Finch", "architecture_firm", "Leo Finch", "22 Camden High Street, London NW1 0JH", 51.5355, -0.1398],
+  ["Westgate Form", "architecture_firm", "Hana Kim", "60 Fulham Road, London SW3 6HH", 51.4912, -0.1712],
+  ["Stonebridge Partners", "architecture_firm", "Marcus Reid", "14 Borough High Street, London SE1 9QQ", 51.5045, -0.0905],
+  ["Kestrel Architecture", "architecture_firm", "Freya Lund", "31 Kingsland Road, London E2 8AA", 51.5285, -0.0778],
+  ["Alder & Vane", "architecture_firm", "Theo Vane", "7 Putney High Street, London SW15 1RT", 51.4655, -0.2155],
+  ["Marlow Interiors", "interior_design", "Sophie Marlow", "25 Marylebone High Street, London W1U 4QB", 51.5205, -0.1518],
+  ["Juniper Interiors", "interior_design", "Aisha Bello", "11 Islington Green, London N1 2XH", 51.5368, -0.1028],
+  ["Velvet Oak Studio", "interior_design", "Chloe Adams", "48 King's Road, London SW3 4UD", 51.4898, -0.1648],
+  ["Hearth & Loom", "interior_design", "Ruby Clarke", "19 Bermondsey Street, London SE1 3XF", 51.5021, -0.0812],
+  ["Riverline Developments", "development", "James Holt", "2 Canada Square, London E14 5AB", 51.5052, -0.0198],
+  ["Parkside Homes", "development", "Emma Walsh", "30 Clapham Common South Side, London SW4 9BL", 51.4618, -0.1388],
+  ["Thamesgate Living", "development", "Daniel Okoro", "6 Wandsworth High Street, London SW18 4LA", 51.4568, -0.1918],
+  ["Oakfield Residential", "development", "Lucy Bennett", "15 Hampstead High Street, London NW3 1QA", 51.5558, -0.1768],
+];
+
+/** Fictional practices for the directory, map, and lead nurturing. */
+async function seedDirectory() {
+  for (const [name, practiceType, contact, address, latitude, longitude] of SAMPLE_PRACTICES) {
+    const slug = name.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const url = `manual://blocarch/practice/${slug}`;
+    const domain = `${slug}.example.com`;
+    await prisma.architect.upsert({
+      where: { url },
+      update: {},
+      create: {
+        url,
+        name,
+        practiceType,
+        website: `https://${domain}`,
+        socials: [],
+        email: `${contact.split(" ")[0].toLowerCase()}@${domain}`,
+        address,
+        contact,
+        phone: "+44 20 7946 0000",
+        description: `${name} is a fictional sample practice for the demo workspace.`,
+        yearsActive: "8",
+        staff: "12",
+        awards: [],
+        latitude,
+        longitude,
+        geocodedAt: TODAY,
+      },
+    });
+    await prisma.lead.upsert({
+      where: { architectUrl: url },
+      update: {},
+      create: { architectUrl: url, stage: "cold", rating: 0 },
+    });
+  }
+  return SAMPLE_PRACTICES.length;
+}
+
+const SAMPLE_APPLICANTS = [
+  ["Thandi Mokoena", "Cape Town, South Africa", ["Revit", "AutoCAD"], "from_5_under_10", 6, "full_time", "to_review", 1],
+  ["Ruan van Wyk", "Stellenbosch, South Africa", ["Archicad", "SketchUp"], "from_3_under_5", 4, "part_time", "potential", 3],
+  ["Ayesha Khan", "Johannesburg, South Africa", ["Revit", "Enscape"], "ten_plus", 11, "full_time", "shortlisted", 5],
+  ["Sipho Dlamini", "Durban, South Africa", ["AutoCAD", "Rhino"], "under_3", 2, "after_hours", "to_review", 6],
+  ["Megan Fourie", "Pretoria, South Africa", ["Revit", "Navisworks"], "from_5_under_10", 8, "full_time", "on_bench", 12],
+  ["Kabelo Ndlovu", "Cape Town, South Africa", ["Vectorworks", "AutoCAD"], "from_3_under_5", 3.5, "needs_confirmation", "onboarding", 9],
+];
+
+async function seedRecruitment() {
+  for (const [i, row] of SAMPLE_APPLICANTS.entries()) {
+    const [fullName, location, software, experience, years, availability, status, daysAgo] = row;
+    const sourceApplicationId = `DEMO-APP-${String(i + 1).padStart(3, "0")}`;
+    const email = `${fullName.toLowerCase().replace(/[^a-z]+/g, ".")}@example.com`;
+    const phone = `+27 82 000 01${String(10 + i)}`;
+    const availabilitySubmitted = availability === "needs_confirmation" ? "Flexible" : availability.replace(/_/g, " ");
+    const services = "Production drawings and BIM modelling";
+    await prisma.recruitmentApplication.upsert({
+      where: { sourceApplicationId },
+      update: {},
+      create: {
+        sourceApplicationId,
+        status,
+        fullName,
+        email,
+        phoneRaw: phone,
+        phoneE164: phone.replace(/\s/g, ""),
+        location,
+        software,
+        softwareRaw: software.join(", "),
+        experience,
+        experienceRaw: `${years} years`,
+        experienceYears: years,
+        availabilitySubmitted,
+        confirmedAvailability: availability,
+        services,
+        answers: [
+          { question: "Full name", answer: fullName },
+          { question: "Email", answer: email },
+          { question: "Location", answer: location },
+          { question: "Software", answer: software.join(", ") },
+          { question: "Years of experience", answer: `${years} years` },
+          { question: "Availability", answer: availabilitySubmitted },
+          { question: "Services", answer: services },
+        ],
+        documents: [],
+        submittedAt: atHour(addDays(TODAY, -daysAgo), 9),
+      },
+    });
+  }
+  return SAMPLE_APPLICANTS.length;
+}
+
 async function seedLeadNurture() {
   const alreadyDemo = await prisma.lead.count({
     where: { notes: "Demo tour sample outreach." },
@@ -946,7 +1176,8 @@ async function seedLeadNurture() {
     where: {
       stage: "cold",
       touchCount: 0,
-      architect: { deletedAt: null, email: { not: null } },
+      architectUrl: { startsWith: "manual://blocarch/practice/" },
+      architect: { deletedAt: null, email: { endsWith: ".example.com" } },
     },
     orderBy: { architectUrl: "asc" },
     take: 18,
@@ -1029,7 +1260,7 @@ async function seedCatalogAndFx() {
     });
   }
 
-  const month = utcDate(2026, 9, 1);
+  const month = new Date(Date.UTC(TODAY.getUTCFullYear(), TODAY.getUTCMonth(), 1));
   const fx = await prisma.opsExchangeRate.findFirst({
     where: { effectiveMonth: month, rateType: "reporting", activeFlag: true },
   });
@@ -1045,12 +1276,22 @@ async function seedCatalogAndFx() {
   }
 }
 
-async function main() {
-  const people = await seedUsersAndAthletes();
+/** Seed sample data into the database behind `client`. */
+export async function runDemoSeed(client, options = {}) {
+  prisma = client;
+  const adminUsername = (options.adminUsername || process.env.DEMO_ADMIN_USERNAME || "demo-admin")
+    .trim()
+    .toLowerCase();
+  const adminPassword = (options.adminPassword || process.env.DEMO_ADMIN_PASSWORD || "").trim() || generatePassword();
+  const athletePassword = (options.athletePassword || process.env.DEMO_ATHLETE_PASSWORD || "").trim() || generatePassword();
+
+  const people = await seedUsersAndAthletes({ adminUsername, adminPassword, athletePassword });
   const ops = await seedOpsClients(people);
   await seedPlanner({ admin: people.admin, maya: people.maya, liam: people.liam, projects: ops.projects });
   await seedPrivate({ maya: people.maya });
+  const practices = await seedDirectory();
   const leads = await seedLeadNurture();
+  const applicants = await seedRecruitment();
   await seedCatalogAndFx();
 
   await prisma.opsAppSetting.upsert({
@@ -1059,34 +1300,33 @@ async function main() {
     create: { key: MARKER_KEY, value: new Date().toISOString() },
   });
 
-  console.log(
-    JSON.stringify(
-      {
-        ok: true,
-        logins: {
-          admin: "blocharch / blocharch",
-          manager: "manager01 / manager01",
-          sales: "sales01 / sales01",
-          athlete: "athlete01 / athlete01",
-          athlete2: "athlete02 / athlete02",
-        },
-        portals: {
-          ops: [`/clients/${HARBOUR_SLUG}`, `/clients/${WRIGHT_SLUG}`],
-          private: [`/private/${KLOOF_SLUG}`],
-        },
-        leadsUpdated: leads.updated,
-      },
-      null,
-      2,
-    ),
-  );
+  return {
+    ok: true,
+    logins: people.logins,
+    portals: {
+      ops: [`/clients/${HARBOUR_SLUG}`, `/clients/${WRIGHT_SLUG}`],
+      private: [`/private/${KLOOF_SLUG}`],
+    },
+    practices,
+    leadsUpdated: leads.updated,
+    applicants,
+  };
 }
 
-main()
-  .catch((err) => {
-    console.error("Demo seed failed:", err);
+async function main() {
+  const { assertSafeSeedTarget } = await import("../scripts/demo-target.mjs");
+  const url = await assertSafeSeedTarget(process.env.DATABASE_URL);
+  const client = new PrismaClient({ datasourceUrl: url });
+  try {
+    console.log(JSON.stringify(await runDemoSeed(client), null, 2));
+  } finally {
+    await client.$disconnect();
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((err) => {
+    console.error("Demo seed failed:", err?.message ?? err);
     process.exit(1);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
   });
+}

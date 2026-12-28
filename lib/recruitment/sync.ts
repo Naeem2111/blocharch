@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
+import { isDemoMode } from "@/lib/demo-mode";
 import {
   answersFromRow,
   documentsFromAnswers,
@@ -23,6 +24,7 @@ type SheetConfig = {
 };
 
 export function recruitmentSheetConfig(): SheetConfig | null {
+  if (isDemoMode()) return null;
   const rawId = process.env.RECRUITMENT_SHEET_ID?.trim();
   const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
@@ -97,6 +99,8 @@ async function formSheetId(token: string, config: SheetConfig): Promise<number> 
 
 /** Removes the form row whose Application ID matches. A missing row is already gone. */
 export async function deleteRecruitmentSourceRow(sourceApplicationId: string): Promise<void> {
+  // Demo applications exist only in the demo database.
+  if (isDemoMode()) return;
   const config = recruitmentSheetConfig();
   if (!config) throw new Error("The recruitment sheet is not connected, so the row cannot be deleted.");
   const token = await accessToken(config);
@@ -251,6 +255,7 @@ async function ensureApplicationIds(token: string, config: SheetConfig, grid: st
 }
 
 export async function syncRecruitmentSheet(options?: { force?: boolean }) {
+  if (isDemoMode()) return { ok: true as const, skipped: true };
   const config = recruitmentSheetConfig();
   const existing = await prisma.recruitmentSyncState.upsert({
     where: { id: "default" },
@@ -373,6 +378,9 @@ export async function syncRecruitmentSheet(options?: { force?: boolean }) {
 }
 
 export async function recruitmentSyncSummary() {
+  if (isDemoMode()) {
+    return { configured: true, status: "demo", lastSuccessAt: null, lastError: null };
+  }
   const state = await prisma.recruitmentSyncState.findUnique({ where: { id: "default" } });
   return {
     configured: recruitmentSheetConfig() != null,

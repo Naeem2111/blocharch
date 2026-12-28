@@ -2,9 +2,10 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { requireRecruitmentSession } from "@/lib/recruitment/access";
 import { recruitmentSyncSummary, syncRecruitmentSheet } from "@/lib/recruitment/sync";
+import { isDemoMode } from "@/lib/demo-mode";
 
 export async function POST(request: NextRequest) {
-  const secret = process.env.RECRUITMENT_SYNC_SECRET?.trim();
+  const secret = isDemoMode() ? "" : process.env.RECRUITMENT_SYNC_SECRET?.trim();
   const provided = request.headers.get("x-recruitment-sync-secret");
   if (!(secret && provided && provided === secret)) {
     const gate = await requireRecruitmentSession(request);

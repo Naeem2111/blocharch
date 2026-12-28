@@ -6,6 +6,8 @@
  * - GOOGLE_CALENDAR_ID (optional, default "primary")
  */
 
+import { isDemoMode } from "@/lib/demo-mode";
+
 export type GoogleCalendarConfig = {
   clientId: string;
   clientSecret: string;
@@ -25,6 +27,7 @@ export type AvailableSlot = {
 };
 
 export function getGoogleCalendarConfig(): GoogleCalendarConfig | null {
+  if (isDemoMode()) return null;
   const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
   const refreshToken = process.env.GOOGLE_REFRESH_TOKEN?.trim();

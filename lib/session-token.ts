@@ -3,6 +3,8 @@
  * Uses HMAC-SHA256; secret from BLOCHARCH_SESSION_SECRET.
  */
 
+import { isDemoMode } from "@/lib/demo-mode";
+
 export type SessionRole = "admin" | "manager" | "user" | "sales";
 
 export type SessionPayload = {
@@ -15,9 +17,10 @@ export type SessionPayload = {
 
 function sessionSecret(): string {
   const s = process.env.BLOCHARCH_SESSION_SECRET?.trim();
-  if (s && s.length >= 16) return s;
   // Insecure default: set BLOCHARCH_SESSION_SECRET (16+ chars) on any shared/hosted deployment.
-  return "__blocarch_dev_session_secret__";
+  const base = s && s.length >= 16 ? s : "__blocarch_dev_session_secret__";
+  // Demo sessions never verify on production, even if both sites share a secret.
+  return isDemoMode() ? `demo:${base}` : base;
 }
 
 function utf8Bytes(s: string): Uint8Array {
